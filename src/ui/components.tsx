@@ -21,6 +21,7 @@ import {
   truncate,
   truncateStart,
   wrapWords,
+  clean,
 } from "./text.js";
 import type { PreviewSummary } from "./preview.js";
 import { shortPath } from "./preview.js";
@@ -666,6 +667,116 @@ export function profileRow(
   );
 }
 
+type Plain = Record<string, unknown>;
+const plain = (value: unknown): Plain | null =>
+  value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Plain)
+    : null;
+
+const statusLine = (ok: boolean | "warn", text: string) => (
+  <Text wrap="truncate">
+    <Text color={ok === true ? color.success : ok ? color.warning : color.danger} bold>
+      {ok === true ? glyph.ok : ok ? glyph.warning : glyph.error}{" "}
+    </Text>
+    <Text bold>{text}</Text>
+  </Text>
+);
+
+/**
+ * Status panels for the commands whose result is a report, not data.
+ * Returns null for any other shape, which then reads as raw output.
+ */
+export function panelLines(
+  command: string | undefined,
+  value: unknown,
+  width: number,
+): ReactNode[] | null {
+  const result = plain(value);
+  if (!result) return null;
+  const lines: ReactNode[] = [];
+  if (command === "verify" && typeof result.id === "string") {
+    const findings = (result.findings ?? []) as Finding[];
+    const tools = (result.tools ?? []) as { name: string }[];
+    const errors = findings.filter((f) => f.severity === "error").length;
+    const warnings = findings.filter((f) => f.severity === "warning").length;
+    lines.push(
+      statusLine(
+        errors ? false : warnings ? "warn" : true,
+        `${result.id}  ${count(errors, "error")}, ${count(warnings, "warning")}`,
+      ),
+      <Rule width={width} />,
+    );
+    for (const finding of findings)
+      lines.push(
+        <Text wrap="truncate">
+          <Text color={severity[finding.severity].color}>
+            {severity[finding.severity].glyph}{" "}
+          </Text>
+          <Text dimColor>{fit(finding.code, 20)}</Text>
+          <Text>{truncate(finding.message, Math.max(8, width - 23))}</Text>
+        </Text>,
+      );
+    if (!findings.length) lines.push(<Text color={color.success}>No findings.</Text>);
+    lines.push(<Text> </Text>);
+    if (result.connected) {
+      lines.push(
+        statusLine(true, `Connected, ${count(tools.length, "tool")}`),
+      );
+      for (const tool of tools)
+        lines.push(
+          <Text wrap="truncate">
+            <Text color={color.accent}>{fit(tool.name, 28)}</Text>
+            <Text dimColor>
+              {truncate(
+                String((tool as { description?: unknown }).description ?? ""),
+                Math.max(6, width - 29),
+              )}
+            </Text>
+          </Text>,
+        );
+    } else
+      lines.push(
+        <Text dimColor>Not connected: static checks only. Use verify --connect.</Text>,
+      );
+    return lines;
+  }
+  if (command === "install" && plain(result.plan)) {
+    const step = (c: unknown) => {
+      const { command: bin, args } = c as { command: string; args: string[] };
+      return `${bin} ${args.join(" ")}`;
+    };
+    const plan = result.plan as { before?: unknown[] };
+    const output = plain(result.output);
+    const resource = plain(result.resource);
+    lines.push(
+      output
+        ? statusLine(
+            output.code === 0,
+            `Installed${resource ? ` ${String(resource.id)}` : ""}  exit ${String(output.code)}, ${Math.round(Number(output.durationMs) / 100) / 10}s`,
+          )
+        : statusLine("warn", `Not run${resource ? `: ${String(resource.id)}` : ""}`),
+      <Rule width={width} />,
+    );
+    for (const before of plan.before ?? [])
+      lines.push(<Text wrap="truncate">{glyph.dot} {truncate(step(before), width - 2)}</Text>);
+    lines.push(<Text wrap="truncate" bold>{glyph.selected} {truncate(step(plan), width - 2)}</Text>);
+    if (typeof result.note === "string")
+      for (const line of wrapWords(result.note, width))
+        lines.push(<Text dimColor>{line}</Text>);
+    if (output) {
+      const tail = `${String(output.stdout ?? "")}${String(output.stderr ?? "")}`
+        .trim()
+        .split("\n")
+        .slice(-12);
+      if (tail.join("")) lines.push(<Text> </Text>);
+      for (const line of tail.join("\n") ? tail : [])
+        lines.push(<Text dimColor wrap="truncate">{clean(line)}</Text>);
+    }
+    return lines;
+  }
+  return null;
+}
+
 export function PreviewPane({
   summary,
   raw,
@@ -675,9 +786,11 @@ export function PreviewPane({
   height,
   offset,
   context,
+  panel,
 }: {
   summary: PreviewSummary | null;
   raw: string;
+  panel?: ReactNode[] | null;
   title: string;
   command: string;
   width: number;
@@ -750,10 +863,10 @@ export function PreviewPane({
           </Text>,
         ),
       );
-  } else {
+  } else if (panel) lines.push(...panel);
+  else
     for (const line of outputLines(raw, width))
       lines.push(<JsonLine line={line} />);
-  }
   return <Viewport lines={lines} height={height} offset={offset} />;
 }
 
@@ -1028,19 +1141,22 @@ export function OutputPane({
   height,
   offset,
   title,
+  panel,
 }: {
   text: string;
   width: number;
   height: number;
   offset: number;
   title: string;
+  panel?: ReactNode[] | null;
 }) {
   const lines: ReactNode[] = [
     <Text bold color={color.accent}>
       {truncate(title, width)}
     </Text>,
     <Rule width={width} />,
-    ...outputLines(text, width).map((line) => <JsonLine line={line} />),
+    ...(panel ??
+      outputLines(text, width).map((line) => <JsonLine line={line} />)),
   ];
   return <Viewport lines={lines} height={height} offset={offset} />;
 }

@@ -56,6 +56,7 @@ import { DEFAULT_MAX_CV, DEFAULT_MIN_RUNS } from "./bench-checklist.js";
 import { retrofit } from "./retrofit.js";
 import { skillMode, toggleResources } from "./toggle.js";
 import { reflectCommands } from "./reflect.js";
+import { runCancellable } from "./cancel.js";
 import { applyFiles, readText, jsonText, recover } from "./transaction.js";
 import { defaultService } from "./auth-client.js";
 import packageJson from "../package.json" with { type: "json" };
@@ -98,7 +99,13 @@ async function directoryCatalog(path: string): Promise<SourceCatalog> {
     errors: [],
   };
 }
-export async function execute(
+/** Runs a command; aborting the signal cancels it before anything is committed. */
+export const execute = (
+  args: string[],
+  context: Context,
+  signal?: AbortSignal,
+) => runCancellable(signal, () => dispatch(args, context));
+async function dispatch(
   args: string[],
   context: Context,
 ): Promise<unknown> {
@@ -464,9 +471,17 @@ export async function execute(
   });
   profiles
     .command("create <name>")
-    .option("--from <name>")
+    .option("--from <name>", "copy an existing profile")
+    .option(
+      "--from-current",
+      "capture the active profile plus the resources detected on this machine",
+    )
     .action(async (name, options) => {
-      result = await service().profileCreate(name, options.from, dry());
+      result = await service().profileCreate(
+        name,
+        { from: options.from, current: !!options.fromCurrent },
+        dry(),
+      );
     });
   profiles.command("switch <name>").action(async (name) => {
     result = await service().profileSwitch(name, dry());

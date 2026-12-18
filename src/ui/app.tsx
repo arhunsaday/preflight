@@ -28,6 +28,7 @@ import {
   OutputPane,
   PaletteList,
   PreviewPane,
+  panelLines,
   ResourceList,
   Rule,
   SimpleList,
@@ -127,6 +128,7 @@ export function App({ context }: { context: Context }) {
   const service = useMemo(() => new PreflightService(context), [context]);
   const mounted = useRef(true);
   const catalogueLoaded = useRef(false);
+  const running = useRef<AbortController | null>(null);
 
   const [view, setView] = useState<ViewId>("browse");
   const [overlay, setOverlay] = useState<Overlay>("none");
@@ -139,7 +141,11 @@ export function App({ context }: { context: Context }) {
   const [catalogueErrors, setCatalogueErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>("loading");
   const [toast, setToast] = useState<Toast | null>(null);
-  const [result, setResult] = useState<{ title: string; value: unknown }>({
+  const [result, setResult] = useState<{
+    title: string;
+    value: unknown;
+    command?: string;
+  }>({
     title: "Result",
     value: null,
   });
@@ -367,10 +373,12 @@ export function App({ context }: { context: Context }) {
     setBusy(options.title);
     setToast(null);
     const full = options.confirm ? [...argv, "--dry-run"] : argv;
+    const controller = new AbortController();
+    running.current = controller;
     try {
-      const value = await execute(full, context);
+      const value = await execute(full, context, controller.signal);
       if (!mounted.current) return;
-      setResult({ title: options.title, value });
+      setResult({ title: options.title, value, command: argv[0]! });
       if (options.confirm) {
         setPending({
           argv,
@@ -387,8 +395,11 @@ export function App({ context }: { context: Context }) {
           setOverlayOffset(0);
         }
         setToast({
-          text: options.title,
-          tone: "success",
+          text:
+            controller.signal.aborted && writes(argv)
+              ? `${options.title}: too late to cancel, already applied`
+              : options.title,
+          tone: controller.signal.aborted && writes(argv) ? "muted" : "success",
           command: `preflight ${full.map((a) => truncate(a, 40)).join(" ")}`,
         });
         if (writes(argv)) {
@@ -398,6 +409,11 @@ export function App({ context }: { context: Context }) {
       }
     } catch (error) {
       if (!mounted.current) return;
+      if (controller.signal.aborted) {
+        setToast({ text: `${options.title}: cancelled, nothing changed`, tone: "muted" });
+        if (options.confirm) setPending(null);
+        return;
+      }
       setResult({ title: options.title, value: { error: errorText(error) } });
       setToast({
         text: errorText(error),
@@ -406,6 +422,7 @@ export function App({ context }: { context: Context }) {
       });
       if (options.confirm) setPending(null);
     } finally {
+      running.current = null;
       if (mounted.current) setBusy(null);
     }
   }
@@ -604,6 +621,13 @@ export function App({ context }: { context: Context }) {
   );
 
   function handleKey(input: string, key: Key) {
+    // A running command is cancelled first; the interface only quits once idle.
+    const cancel = key.escape || (key.ctrl && input === "c");
+    if (cancel && running.current) {
+      running.current.abort();
+      setBusy("cancelling");
+      return;
+    }
     if (key.ctrl && input === "c") {
       exit();
       return;
@@ -1168,6 +1192,7 @@ export function App({ context }: { context: Context }) {
         <PreviewPane
           summary={summarize(pending.result)}
           raw={jsonText(pending.result)}
+          panel={panelLines(pending.argv[0], pending.result, width)}
           title={pending.title}
           command={`preflight ${pending.argv.map((a) => truncate(a, 40)).join(" ")}`}
           width={width}
@@ -1189,6 +1214,7 @@ export function App({ context }: { context: Context }) {
     return (
       <OutputPane
         text={jsonText(result.value)}
+        panel={panelLines(result.command, result.value, width)}
         title={result.title}
         width={width}
         height={bodyHeight}
@@ -1198,7 +1224,9 @@ export function App({ context }: { context: Context }) {
   }
 
   const hints: { key: string; label: string }[] =
-    overlay === "preview"
+    busy && running.current
+      ? [{ key: "Esc", label: "cancel" }]
+      : overlay === "preview"
       ? [
           { key: "Enter", label: "apply" },
           { key: "Esc", label: "cancel" },

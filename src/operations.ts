@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { cancelSignal } from "./cancel.js";
 import type { Resource } from "./schema.js";
 import { pluginMarketplace } from "./adapters.js";
 export interface Command {
@@ -135,6 +136,9 @@ export function runCommand(
       }
     };
     const timer = setTimeout(stop, timeoutMs);
+    const cancel = cancelSignal();
+    cancel?.addEventListener("abort", stop, { once: true });
+    if (cancel?.aborted) stop();
     child.stdout.on("data", (data) => {
       stdout += data.toString();
       if (stdout.length > 2_000_000) stop();
@@ -149,6 +153,8 @@ export function runCommand(
     });
     child.on("close", (code) => {
       clearTimeout(timer);
+      cancel?.removeEventListener("abort", stop);
+      if (cancel?.aborted) return reject(cancel.reason);
       resolve({
         code: timedOut ? 124 : (code ?? 1),
         stdout,

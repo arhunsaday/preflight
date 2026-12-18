@@ -59,3 +59,10 @@ manager. It keeps the actions that the dashboard does not cover: the
 catalogue, detected resources and adopt, the resource form, the action
 palette (`Ctrl+K`), `:` to run any CLI command, and the raw result view. Every
 write there shows a dry run first. `q` leaves the interface.
+
+A running command can be cancelled with `Esc` or `Ctrl+C`. A command that has
+not started writing stops and changes nothing; a child process such as a
+package manager is killed. Once files are being written the transaction
+finishes, and the footer says it was too late to cancel. The results of
+`verify` and `install` show as a status panel (a line per check or tool, a
+summary above); the CLI prints the same result as JSON.
