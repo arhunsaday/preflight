@@ -18,6 +18,8 @@ license. Each adapted file names its source in a header comment.
   - `engine/reflect.mjs` and `scripts/lib/redact.mjs` → `src/reflect.ts`
     (session ranking by trouble signals, redacted trajectories, redaction
     patterns).
+  - The dependency and marker-file stack detection of `engine/detect.mjs`
+    informs `src/recommend.ts` (stack detection and recommended set).
 
 ```
 MIT License

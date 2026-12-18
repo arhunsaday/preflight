@@ -43,6 +43,7 @@ const describe = (args: string[]) => {
     fork: "Resource duplicated",
     install: "Installer finished",
     retrofit: "AGENTS.md generated",
+    recommend: "Recommended set added",
     rollback: "Last change rolled back",
     recover: "Interrupted operation recovered",
     apply: "Shared setup imported",

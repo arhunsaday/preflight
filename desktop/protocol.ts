@@ -62,6 +62,17 @@ export interface LoadoutCatalog {
   >;
   presets: Record<string, string[]>;
 }
+/** What `preflight recommend` returns: the detected stacks and the resources to add. */
+export interface Recommendation {
+  stacks: { id: string; label: string; evidence: string }[];
+  recommended: {
+    id: string;
+    type: string;
+    name: string;
+    why: string;
+    manual: boolean;
+  }[];
+}
 export interface Snapshot {
   root: string;
   home: string;
@@ -88,6 +99,7 @@ export interface Snapshot {
   usage: Usage | null;
   /** True when the person turned transcript reading off. */
   transcriptsOff?: boolean;
+  recommendation: Recommendation | null;
   loadouts: string[];
   loadoutCatalog: LoadoutCatalog;
   sources: SourceSummary[];
