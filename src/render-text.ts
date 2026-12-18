@@ -253,6 +253,7 @@ const renderers: Record<string, (v: any) => string | undefined> = {
       window: v.window,
       sessions: v.sessions,
       cacheHitRate: `${Math.round(Number(v.cacheHitRate) * 100)}%`,
+      ...(v.quality ? { quality: v.quality } : {}),
       cost: `$${cost.usd.toFixed(2)}${cost.complete ? "" : " (partial)"}`,
       ...totals,
     });

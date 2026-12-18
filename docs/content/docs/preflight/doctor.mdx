@@ -42,6 +42,8 @@ Token figures are character estimates (characters / 4), the same as the [context
 | `cache-model-switch` | note or warning | Sessions that switched model mid-session, which drops the prompt cache. |
 | `cache-ttl-gap` | note or warning | Prompts sent after the cache lifetime expired. |
 | `cache-variable-prompt-hook` | note | A UserPromptSubmit hook added different text to each prompt. |
+| `cache-instructions-edited` | note | A `CLAUDE.md` file was edited during a session (seen in its transcript), which rewrites the cached prefix. |
+| `cache-prompt-hook-dynamic` | note | A UserPromptSubmit hook in settings runs a command that prints the time, a random value or the Git state. |
 
 Existing codes such as `secret`, `broad-permissions`, `mcp-unverified`, `drift` and `settings-secret` are unchanged.
 
