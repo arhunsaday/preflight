@@ -3,6 +3,7 @@ import { mkdtemp, realpath, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { installationPlan, runCommand } from "../src/operations.js";
+import { runCancellable } from "../src/cancel.js";
 import { detectStack } from "../src/retrofit.js";
 import { compareRuns } from "../src/bench.js";
 import { ResourceSchema } from "../src/schema.js";
@@ -189,4 +190,14 @@ it("delegates MCP installation with the verb mcpm actually has", () => {
       }),
     ),
   ).toEqual({ command: "mcpm", args: ["install", "time", "--force"] });
+});
+it("kills a running package manager when the command is cancelled", async () => {
+  const controller = new AbortController();
+  const started = Date.now();
+  const running = runCancellable(controller.signal, () =>
+    runCommand({ command: "sleep", args: ["30"] }, process.cwd()),
+  );
+  setTimeout(() => controller.abort(), 100);
+  await expect(running).rejects.toThrow();
+  expect(Date.now() - started).toBeLessThan(5000);
 });

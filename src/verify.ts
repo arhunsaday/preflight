@@ -6,6 +6,7 @@ import { SSEClientTransport } from "@modelcontextprotocol/sdk/client/sse.js";
 import { z } from "zod";
 import { analyze } from "./analysis.js";
 import type { Resource } from "./schema.js";
+import { cancelSignal } from "./cancel.js";
 export function resolveEnvironment(
   value: unknown,
   env: Record<string, string | undefined> = process.env,
@@ -66,10 +67,12 @@ export async function verifyResource(resource: Resource, connect = false) {
         })
       : undefined;
   if (!transport) throw new Error("MCP requires command or URL");
+  const signal = cancelSignal();
+  const cancel = signal ? { signal } : {};
   try {
     // SDK declares sessionId inconsistently under exactOptionalPropertyTypes; runtime implements Transport.
-    await client.connect(transport as Transport, { timeout: 10000 });
-    const tools = await client.listTools(undefined, { timeout: 10000 });
+    await client.connect(transport as Transport, { timeout: 10000, ...cancel });
+    const tools = await client.listTools(undefined, { timeout: 10000, ...cancel });
     return {
       id: resource.id,
       connected: true,

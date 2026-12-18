@@ -6,6 +6,7 @@ import { z } from "zod";
 import { ResourceSchema, type Resource, type ResourceType } from "./schema.js";
 import { RegistryServer, registryMcpConfig } from "./registry.js";
 import { frontmatter } from "./adapters.js";
+import { timeoutSignal } from "./cancel.js";
 export interface CatalogSource {
   id: string;
   /**
@@ -82,7 +83,7 @@ export async function fetchJson(
   }
   const response = await fetch(url, {
     headers,
-    signal: AbortSignal.timeout(15000),
+    signal: timeoutSignal(15000),
   });
   if (!response.ok)
     throw new Error(`${new URL(url).hostname}: HTTP ${response.status}`);
@@ -518,7 +519,7 @@ export async function inspectRemote(resource: Resource) {
       url.protocol !== "https:"
     )
       throw new Error("Unsupported content host");
-    const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+    const res = await fetch(url, { signal: timeoutSignal(15000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const content = await res.text();
     if (content.length > 1_000_000) throw new Error("Resource too large");
@@ -562,7 +563,7 @@ export async function inspectRemote(resource: Resource) {
           throw new Error("Skill asset too large");
         const response = await fetch(
           `https://raw.githubusercontent.com/${repo}/${resource.config.commit}/${asset.path}`,
-          { signal: AbortSignal.timeout(15000) },
+          { signal: timeoutSignal(15000) },
         );
         if (!response.ok) throw new Error(`Asset HTTP ${response.status}`);
         const contents = await response.text();

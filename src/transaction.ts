@@ -10,6 +10,7 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { throwIfCancelled } from "./cancel.js";
 export interface FileChange {
   path: string;
   before: string | null;
@@ -88,6 +89,8 @@ export async function applyFiles(
   }
   if (options.dryRun || !files.length)
     return { files, dryRun: !!options.dryRun };
+  // The last point at which a cancel is honoured; once the journal is written the transaction runs to the end.
+  throwIfCancelled();
   const dir = join(root, ".preflight");
   await safePath(dir);
   await mkdir(dir, { recursive: true, mode: 0o700 });

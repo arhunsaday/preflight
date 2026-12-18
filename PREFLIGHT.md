@@ -151,6 +151,7 @@ preflight update mcp:example patch.json --dry-run
 preflight fork mcp:example mcp:staging
 preflight profiles create minimal
 preflight profiles create experiment --from default
+preflight profiles create snapshot --from-current
 preflight profiles diff default minimal
 preflight profiles switch minimal --dry-run
 preflight profiles switch minimal

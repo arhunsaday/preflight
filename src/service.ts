@@ -364,6 +364,18 @@ export class PreflightService {
       (found) => found.resource.id === detectedId,
     );
     if (!entry) throw new Error(`Unmanaged resource not found: ${detectedId}`);
+    const adopted = await this.adoptable(entry);
+    if ((await this.list()).some((r) => r.id === adopted.id))
+      throw new Error(`Resource already exists: ${adopted.id}`);
+    return this.create(adopted, dryRun);
+  }
+
+  /** The managed resource a detected one becomes when adopted in place. */
+  private async adoptable(entry: {
+    harness: HarnessId;
+    resource: Resource;
+    path: string;
+  }): Promise<Resource> {
     const { harness, resource, path } = entry;
     const adapter = createAdapters(this.context).find((a) => a.id === harness)!;
     const identifier = `${resource.type}:${resource.name
@@ -371,9 +383,7 @@ export class PreflightService {
       .replace(/[^a-z0-9._-]+/g, "-")
       .replace(/^-+|-+$/g, "")}`;
     if (identifier.length < 3)
-      throw new Error(`Cannot derive an identifier from ${detectedId}`);
-    if ((await this.list()).some((r) => r.id === identifier))
-      throw new Error(`Resource already exists: ${identifier}`);
+      throw new Error(`Cannot derive an identifier from ${resource.id}`);
     if (resource.type === "instructions")
       throw new Error(
         "Instructions written outside Preflight's managed blocks stay yours; create an instructions resource to add a managed block next to them",
@@ -396,19 +406,16 @@ export class PreflightService {
       throw new Error(
         `${link} is a link into another tool's store; manage it there, or reinstall it with --copy to adopt it`,
       );
-    return this.create(
-      {
-        ...resource,
-        id: identifier,
-        harnesses: [harness],
-        config: {
-          ...resource.config,
-          adoptedBy: harness,
-          ...(relative ? { adoptedPath: relative } : {}),
-        },
+    return {
+      ...resource,
+      id: identifier,
+      harnesses: [harness],
+      config: {
+        ...resource.config,
+        adoptedBy: harness,
+        ...(relative ? { adoptedPath: relative } : {}),
       },
-      dryRun,
-    );
+    };
   }
 
   create(input: unknown, dryRun = false) {
@@ -445,16 +452,49 @@ export class PreflightService {
       this.create({ ...r, id: newId, name: `${r.name} copy` }, dryRun),
     );
   }
-  profileCreate(name: string, from?: string, dryRun = false) {
-    return this.change((c) => {
+  /**
+   * A new profile: empty, a copy of `from`, or `current`, which captures what
+   * is installed now — the active profile plus every detected resource that
+   * can be adopted in place. Resources that cannot be adopted are returned
+   * as `skipped`.
+   */
+  async profileCreate(
+    name: string,
+    source: { from?: string; current?: boolean } = {},
+    dryRun = false,
+  ) {
+    if (source.from && source.current)
+      throw new Error("Use either --from or --from-current, not both");
+    const captured: Resource[] = [];
+    const skipped: { id: string; reason: string }[] = [];
+    if (source.current) {
+      const taken = new Set((await this.list()).map((r) => r.id));
+      for (const entry of await this.unmanaged()) {
+        try {
+          const adopted = await this.adoptable(entry);
+          if (taken.has(adopted.id)) continue;
+          taken.add(adopted.id);
+          captured.push(adopted);
+        } catch (error) {
+          skipped.push({
+            id: entry.resource.id,
+            reason: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }
+    }
+    const result = await this.change((c) => {
       if (Object.hasOwn(c.profiles, name))
         throw new Error("Profile already exists");
-      if (from && !Object.hasOwn(c.profiles, from))
+      const base = source.current ? c.activeProfile : source.from;
+      if (base && !Object.hasOwn(c.profiles, base))
         throw new Error("Profile not found");
-      c.profiles[name] = from
-        ? structuredClone(c.profiles[from]!)
+      c.profiles[name] = base
+        ? structuredClone(c.profiles[base]!)
         : { description: "", resources: [] };
+      c.profiles[name]!.resources.push(...captured);
     }, dryRun);
+    return { ...result, skipped };
   }
   profileSwitch(name: string, dryRun = false) {
     return this.change((c) => {

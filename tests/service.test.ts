@@ -250,3 +250,17 @@ it("refuses to adopt a file linked from another tool's store", async () => {
   );
 });
 
+it("captures installed resources into a new profile without touching the active one", async () => {
+  const s = await service();
+  await s.init();
+  await mkdir(join(s.context.home, ".claude", "skills", "review"), { recursive: true });
+  await writeFile(
+    join(s.context.home, ".claude", "skills", "review", "SKILL.md"),
+    "---\nname: review\ndescription: Review code\n---\n\nReview it.\n",
+  );
+  await s.profileCreate("snapshot", { current: true });
+  const config = await s.store.read();
+  expect(config.activeProfile).toBe("default");
+  expect(config.profiles.default!.resources).toHaveLength(0);
+  expect(config.profiles.snapshot!.resources.map((r) => r.id)).toContain("skill:review");
+});

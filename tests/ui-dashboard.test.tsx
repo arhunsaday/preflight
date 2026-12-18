@@ -37,7 +37,8 @@ function start(context: Awaited<ReturnType<typeof workspace>>) {
     until: (text: string) =>
       vi.waitFor(() => expect(frame()).toContain(text), { timeout: 8000 }),
     press: async (keys: string) => {
-      await vi.waitFor(() => expect(frame()).not.toContain("…"), {
+      // Busy shows in the header line; truncated paths elsewhere also end in "…".
+      await vi.waitFor(() => expect(frame().split("\n")[0]).not.toContain("…"), {
         timeout: 8000,
       });
       await tick();
