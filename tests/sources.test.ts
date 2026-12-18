@@ -172,13 +172,11 @@ it("pins a GitHub source to a commit and caches its tarball", async () => {
   await cp(fixtureCatalog, join(staging, `agent-kit-${sha}`), {
     recursive: true,
   });
-  execFileSync("tar", [
-    "-czf",
-    join(context.root, "kit.tgz"),
-    "-C",
-    staging,
-    ".",
-  ]);
+  execFileSync(
+    "tar",
+    ["-czf", join(context.root, "kit.tgz"), "-C", staging, "."],
+    { env: { ...process.env, COPYFILE_DISABLE: "1" } },
+  );
   const archive = await readFile(join(context.root, "kit.tgz"));
   const calls: string[] = [];
   let head = sha;
