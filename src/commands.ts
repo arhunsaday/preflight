@@ -8,6 +8,7 @@ import { buildContextReport, contextResources } from "./context-map.js";
 import { PreflightService } from "./service.js";
 import { buildStatus } from "./status.js";
 import { type Context } from "./adapters.js";
+import type { OutputMode } from "./output.js";
 import {
   ResourceSchema,
   ResourceTypeSchema,
@@ -15,6 +16,7 @@ import {
   ScopeSchema,
   SharePayloadSchema,
   PreflightConfigSchema,
+  CommandNameSchema,
   type Resource,
 } from "./schema.js";
 import {
@@ -56,6 +58,12 @@ import { DEFAULT_MAX_CV, DEFAULT_MIN_RUNS } from "./bench-checklist.js";
 import { retrofit } from "./retrofit.js";
 import { skillMode, toggleResources } from "./toggle.js";
 import { reflectCommands } from "./reflect.js";
+import {
+  detectAndWrite,
+  envCheck,
+  listCommands,
+  runProjectCommand,
+} from "./project-run.js";
 import { applyFiles, readText, jsonText, recover } from "./transaction.js";
 import { defaultService } from "./auth-client.js";
 import packageJson from "../package.json" with { type: "json" };
@@ -101,6 +109,7 @@ async function directoryCatalog(path: string): Promise<SourceCatalog> {
 export async function execute(
   args: string[],
   context: Context,
+  mode: OutputMode = "json",
 ): Promise<unknown> {
   let result: unknown;
   const program = new Command();
@@ -829,6 +838,33 @@ export async function execute(
       "--codex-home <directory>",
       "Codex home (default CODEX_HOME or ~/.codex)",
     );
+  command(
+    "run [name]",
+    "Run a project command (install, check, lint, test, build); without a name, list them",
+    async (name: string | undefined, options) => {
+      if (options.detect) return detectAndWrite(ctx().root, dry());
+      if (!name) return listCommands(ctx().root);
+      const { name: ran, command, status, exitCode, durationMs } =
+        await runProjectCommand(ctx().root, CommandNameSchema.parse(name), {
+          json: mode === "json",
+          ...(options.junit ? { junit: options.junit } : {}),
+        });
+      return { name: ran, command, status, exitCode, durationMs };
+    },
+  )
+    .option(
+      "--detect",
+      "write commands found in package.json, Makefile or pyproject.toml, and the agent instructions",
+    )
+    .option("--junit <file>", "write a JUnit XML report of the run");
+  program
+    .command("env")
+    .description("Environment variables")
+    .command("check")
+    .description("Report keys missing from or extra in .env; never prints values")
+    .action(async () => {
+      result = await envCheck(ctx().root);
+    });
   reflectCommands(program, { ctx, dry, done: (value) => (result = value) });
   command(
     "prune",
