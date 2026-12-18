@@ -46,7 +46,7 @@ const githubUrl =
   /^https?:\/\/(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:\/(?:tree|blob)\/([\w.-]+)(?:\/(.+?))?)?\/?$/;
 const githubShort =
   /^(?:github:)?([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:@([\w.-]+))?(?:\/(.+?))?\/?$/;
-const localPath = /^(?:\.{1,2}(?:\/|$)|\/|~\/|file:\/\/)/;
+const localPath = /^(?:\.{1,2}(?:[\\/]|$)|\/|~\/|file:\/\/|[A-Za-z]:[\\/]|\\\\)/;
 
 /**
  * True for an argument that names a repository rather than a resource id.
