@@ -16,7 +16,6 @@ import {
   Settings2,
   ArrowDownToLine,
   RefreshCw,
-  X,
   Search,
   Rocket,
   LayoutDashboard,
@@ -35,6 +34,12 @@ import {
   CircleCheck,
   TriangleAlert,
   OctagonX,
+  GitBranch,
+  Lock,
+  PenLine,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Sparkles,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useWorkspace, availableResources } from "./workspace";
@@ -57,7 +62,12 @@ import { Sources } from "./views/sources";
 import { Benchmarks } from "./views/benchmarks";
 import { Collaboration, Team, Account } from "./views/collaboration";
 import { Console } from "./views/console";
-import { Button, Busy, Dialog, Notice, Toasts } from "./components/ui";
+import { Button, Busy, Dialog } from "./components/ui";
+import { State } from "./components/state";
+import { Kbd, isMac, shortcut } from "./components/kbd";
+import { Toasts, NotificationDrawer } from "./components/notifications";
+import { Welcome, onboarded } from "./views/welcome";
+import { guarded, isDirty, setDiscardPrompt } from "./dirty";
 import { NavigationIcon } from "./components/semantic-icons";
 import { Preview } from "./components/preview";
 import { OutcomeDialog } from "./components/outcome";
@@ -88,8 +98,66 @@ function BrandMark() {
     </svg>
   );
 }
-const mac = navigator.platform.toLowerCase().includes("mac");
-const mod = mac ? "⌘" : "Ctrl+";
+const railKey = "preflight-rail";
+function storedRail() {
+  try {
+    const value = localStorage.getItem(railKey);
+    return value === "collapsed" ? true : value === "expanded" ? false : null;
+  } catch {
+    return null;
+  }
+}
+const narrowQuery = window.matchMedia("(max-width: 1040px)");
+/** Sidebar folded to icons: the person's last choice, else the window width. */
+function useRail() {
+  const [stored, setStored] = useState(storedRail);
+  const [narrow, setNarrow] = useState(narrowQuery.matches);
+  useEffect(() => {
+    const listener = () => setNarrow(narrowQuery.matches);
+    narrowQuery.addEventListener("change", listener);
+    return () => narrowQuery.removeEventListener("change", listener);
+  }, []);
+  const collapsed = stored ?? narrow;
+  const toggle = () => {
+    const next = !collapsed;
+    setStored(next);
+    try {
+      localStorage.setItem(railKey, next ? "collapsed" : "expanded");
+    } catch {
+      /* storage unavailable: the choice lasts for this session */
+    }
+  };
+  return { collapsed, toggle };
+}
+/** Claude Code's permissions.defaultMode, in the words of its own modes. */
+const permissionModes: Record<string, string> = {
+  default: "ask",
+  plan: "plan",
+  acceptEdits: "auto",
+  bypassPermissions: "bypass",
+};
+/** The file each view reads or writes, relative to the workspace root. */
+function viewFile(view: string, root: string, home: string) {
+  if (["sources", "catalogue", "welcome"].includes(view))
+    return `${home}/.preflight/sources.json`;
+  if (view === "activity") return `${root}/.preflight/audit.jsonl`;
+  if (view === "benchmarks") return `${root}/.preflight/bench`;
+  if (view === "usage") return `${home}/.claude/projects`;
+  if (
+    [
+      "overview",
+      "skills",
+      "mcp",
+      "resources",
+      "profiles",
+      "loadouts",
+      "doctor",
+      "context",
+    ].includes(view)
+  )
+    return `${root}/preflight.config.json`;
+  return root;
+}
 
 interface NavItem {
   id: string;
@@ -101,11 +169,11 @@ interface NavItem {
   key?: string;
 }
 const shortcuts: [string, string[]][] = [
-  ["Go to a view or run an action", [mod, "K"]],
-  ["Refresh the workspace", [mod, "R"]],
-  ["Open a project folder", [mod, "O"]],
-  ["Switch to global configuration", [mod, "⇧", "G"]],
-  ["Jump to a view", [mod, "1 – 8"]],
+  ["Go to a view or run an action", ["mod", "K"]],
+  ["Refresh the workspace", ["mod", "R"]],
+  ["Open a project folder", ["mod", "O"]],
+  ["Switch to global configuration", ["mod", "shift", "G"]],
+  ["Jump to a view", ["mod", "1 – 8"]],
   ["Filter the current list", ["/"]],
   ["Move through a resource list", ["↑", "↓"]],
   ["Show keyboard shortcuts", ["?"]],
@@ -114,9 +182,17 @@ const shortcuts: [string, string[]][] = [
 export function App() {
   const w = useWorkspace();
   const { theme, cycle } = useTheme();
-  const [view, setView] = useState("overview"),
+  const [view, setView] = useState(() =>
+      onboarded() ? "overview" : "welcome",
+    ),
     [palette, setPalette] = useState(false),
-    [help, setHelp] = useState(false);
+    [help, setHelp] = useState(false),
+    [discard, setDiscard] = useState<(() => void) | null>(null);
+  const rail = useRail();
+  useEffect(() => {
+    setDiscardPrompt((proceed) => setDiscard(() => proceed));
+    return () => setDiscardPrompt(null);
+  }, []);
   const global = w.state?.workspace === "global";
   const active = !global
     ? w.state?.projects.find((p) => p.id === w.state?.activeProjectId)
@@ -220,13 +296,25 @@ export function App() {
   const items = [
     ...groups.flatMap((g) => g.items),
     { id: "account", label: "Account", icon: CircleUserRound } as NavItem,
+    { id: "welcome", label: "Get started", icon: Sparkles } as NavItem,
   ];
   const current = items.find((i) => i.id === view) ?? items[0]!;
   function navigate(id: string) {
-    setView(id);
     setPalette(false);
-    w.setOutcome(undefined);
+    guarded(() => {
+      setView(id);
+      w.setOutcome(undefined);
+    });
   }
+  // Closing the window with an unapplied change asks first (main process).
+  const pending = !!w.prepared;
+  useEffect(() => {
+    const listener = (event: BeforeUnloadEvent) => {
+      if (isDirty() || pending) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", listener);
+    return () => window.removeEventListener("beforeunload", listener);
+  }, [pending]);
   const refresh = () => void w.task("Refreshing…", () => w.reload());
   // The native menu and in-page key handlers can both see one key press.
   const last = useRef({ command: "", at: 0 });
@@ -296,7 +384,7 @@ export function App() {
       label: item.label,
       group: "Go to",
       icon: item.icon,
-      ...(item.key ? { hint: `${mod}${item.key}` } : {}),
+      ...(item.key ? { keys: ["mod", item.key] } : {}),
       run: () => navigate(item.id),
     })),
     {
@@ -304,7 +392,7 @@ export function App() {
       label: "Refresh workspace",
       group: "Actions",
       icon: RotateCw,
-      hint: `${mod}R`,
+      keys: ["mod", "R"],
       run: refresh,
     },
     {
@@ -312,7 +400,7 @@ export function App() {
       label: "Open project folder…",
       group: "Actions",
       icon: FolderOpen,
-      hint: `${mod}O`,
+      keys: ["mod", "O"],
       run: () => void w.chooseProject(),
     },
     ...(w.snapshot?.initialized
@@ -361,7 +449,7 @@ export function App() {
       label: "Keyboard shortcuts",
       group: "Actions",
       icon: Keyboard,
-      hint: "?",
+      keys: ["?"],
       run: () => setHelp(true),
     },
     ...(global
@@ -372,7 +460,7 @@ export function App() {
             label: "Global configuration",
             group: "Workspaces",
             icon: Globe,
-            hint: `${mod}⇧G`,
+            keys: ["mod", "shift", "G"],
             run: () => void w.switchGlobal(),
           },
         ]),
@@ -391,7 +479,9 @@ export function App() {
     e.startsWith("Configuration:"),
   );
   return (
-    <div className={`app-shell ${mac ? "mac" : ""} ${w.busy ? "is-busy" : ""}`}>
+    <div
+      className={`app-shell ${isMac ? "mac" : ""} ${rail.collapsed ? "rail" : ""} ${w.busy ? "is-busy" : ""}`}
+    >
       <aside className="sidebar">
         <div className="brand">
           <BrandMark />
@@ -437,12 +527,12 @@ export function App() {
         </div>
         <button
           className="sidebar-search"
-          title={`Search (${mod}K)`}
+          title={`Search (${shortcut(["mod", "K"])})`}
           onClick={() => setPalette(true)}
         >
           <Search size={14} />
           <span>Search</span>
-          <kbd>{mod}K</kbd>
+          <Kbd keys={["mod", "K"]} />
         </button>
         <nav aria-label="Main navigation">
           {groups.map((group) => (
@@ -456,7 +546,9 @@ export function App() {
                   onClick={() => navigate(item.id)}
                   aria-current={view === item.id ? "page" : undefined}
                   title={
-                    item.key ? `${item.label} (${mod}${item.key})` : item.label
+                    item.key
+                      ? `${item.label} (${shortcut(["mod", item.key])})`
+                      : item.label
                   }
                 >
                   <NavigationIcon id={item.id} fallback={item.icon} />
@@ -511,6 +603,19 @@ export function App() {
       </aside>
       <main className="main">
         <header className="toolbar">
+          <Button
+            variant="ghost"
+            className="rail-toggle"
+            aria-label={rail.collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={rail.collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            onClick={rail.toggle}
+          >
+            {rail.collapsed ? (
+              <PanelLeftOpen size={16} />
+            ) : (
+              <PanelLeftClose size={16} />
+            )}
+          </Button>
           <nav className="breadcrumb" aria-label="Breadcrumb">
             <span className="toolbar-project">
               {global ? "Global" : active?.name}
@@ -518,8 +623,14 @@ export function App() {
             <ChevronRight size={14} />
             <h1>{current.label}</h1>
             {w.snapshot && (
-              <code className="toolbar-path" title={w.snapshot.root}>
-                {tildify(w.snapshot.root, w.snapshot.home)}
+              <code
+                className="toolbar-path"
+                title={viewFile(view, w.snapshot.root, w.snapshot.home)}
+              >
+                {tildify(
+                  viewFile(view, w.snapshot.root, w.snapshot.home),
+                  w.snapshot.home,
+                )}
               </code>
             )}
           </nav>
@@ -543,16 +654,17 @@ export function App() {
             <Button
               variant="ghost"
               aria-label="Refresh workspace"
-              title={`Refresh (${mod}R)`}
+              title={`Refresh (${shortcut(["mod", "R"])})`}
               disabled={!!w.busy}
               onClick={refresh}
             >
               <RefreshCw size={16} />
             </Button>
+            <NotificationDrawer workspace={w} />
             <span className="toolbar-divider" aria-hidden="true" />
             <Button
               aria-label="Open project folder"
-              title={`Open project (${mod}O)`}
+              title={`Open project (${shortcut(["mod", "O"])})`}
               disabled={!!w.busy}
               onClick={() => void w.chooseProject()}
             >
@@ -561,24 +673,20 @@ export function App() {
             </Button>
           </div>
         </header>
-        {w.error && (
-          <div className="error-banner" role="alert">
-            <span>{w.error}</span>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Dismiss error"
-              onClick={() => w.setError("")}
-            >
-              <X size={16} />
-            </Button>
-          </div>
+        {!!w.snapshot?.errors.length && (
+          <State
+            banner
+            kind="error"
+            title="Part of this workspace could not be read."
+            detail={w.snapshot.errors.join("\n")}
+            action={
+              <Button disabled={!!w.busy} onClick={refresh}>
+                <RefreshCw size={15} />
+                Refresh
+              </Button>
+            }
+          />
         )}
-        {w.snapshot?.errors.map((error, i) => (
-          <div className="snapshot-error" key={i}>
-            <Notice>{error}</Notice>
-          </div>
-        ))}
         {!w.snapshot?.initialized && w.snapshot && !w.snapshot.config && (
           <div className="init-banner">
             <Rocket size={20} />
@@ -617,9 +725,15 @@ export function App() {
           ) : view === "team" ? (
             <Team key={w.state?.team.name} workspace={w} />
           ) : !w.snapshot ? (
-            <div className="loading-workspace">
-              <Busy label="Reading project configuration…" />
+            <div className="page-scroll">
+              <State
+                kind="loading"
+                title="Reading project configuration"
+                rows={6}
+              />
             </div>
+          ) : view === "welcome" ? (
+            <Welcome workspace={w} navigate={navigate} />
           ) : view === "overview" ? (
             <Overview workspace={w} navigate={navigate} />
           ) : ["skills", "mcp", "resources", "catalogue", "detected"].includes(
@@ -660,35 +774,75 @@ export function App() {
             <Console workspace={w} />
           )}
         </div>
-        <footer className="statusbar" aria-label="Workspace status">
-          <span className="status-scope">
+        <footer className="statusbar" aria-label="Workspace context">
+          <span className="status-scope" title={w.snapshot?.root}>
             {global ? <Globe size={12} /> : <FolderOpen size={12} />}
-            {global ? "global" : `project · ${active?.name ?? ""}`}
+            {global ? "global" : (active?.name ?? "")}
           </span>
+          {w.snapshot?.branch && (
+            <span title="Git branch">
+              <GitBranch size={12} />
+              {w.snapshot.branch}
+            </span>
+          )}
           {w.snapshot?.config && (
             <span>profile {w.snapshot.config.activeProfile}</span>
           )}
-          <span>
-            {plural(w.snapshot?.resources.length ?? 0, "managed resource")}
-          </span>
           {w.snapshot && (
             <span
               className={
-                errors ? "status-error" : warnings ? "status-warn" : "status-ok"
+                w.busy
+                  ? ""
+                  : errors
+                    ? "status-error"
+                    : warnings
+                      ? "status-warn"
+                      : "status-ok"
               }
             >
-              {errors ? (
+              {w.busy ? (
+                <RotateCw size={12} />
+              ) : errors ? (
                 <OctagonX size={12} />
               ) : warnings ? (
                 <TriangleAlert size={12} />
               ) : (
                 <CircleCheck size={12} />
               )}
-              {errors
-                ? `doctor: ${plural(errors, "error")}`
-                : warnings
-                  ? `doctor: ${plural(warnings, "warning")}`
-                  : "doctor: clear"}
+              {w.busy
+                ? "working"
+                : errors
+                  ? `doctor: ${plural(errors, "error")}`
+                  : warnings
+                    ? `doctor: ${plural(warnings, "warning")}`
+                    : "doctor: clear"}
+            </span>
+          )}
+          {w.snapshot && (
+            <span
+              className={w.snapshot.writable ? "" : "status-warn"}
+              title={
+                w.snapshot.writable
+                  ? "Preflight can write to this workspace"
+                  : "Preflight cannot write to this workspace"
+              }
+            >
+              {w.snapshot.writable ? <PenLine size={12} /> : <Lock size={12} />}
+              {w.snapshot.writable ? "writable" : "read-only"}
+            </span>
+          )}
+          {w.snapshot?.permissionMode && (
+            <span
+              className={
+                w.snapshot.permissionMode === "bypassPermissions"
+                  ? "status-warn"
+                  : ""
+              }
+              title="Claude Code permission mode"
+            >
+              claude ·{" "}
+              {permissionModes[w.snapshot.permissionMode] ??
+                w.snapshot.permissionMode}
             </span>
           )}
           <button onClick={() => navigate("console")}>
@@ -720,15 +874,31 @@ export function App() {
           {shortcuts.map(([label, keys]) => [
             <span key={`${label}-label`}>{label}</span>,
             <span key={`${label}-keys`}>
-              {keys.map((k) => (
-                <kbd key={k}>{k}</kbd>
-              ))}
+              <Kbd keys={keys} />
             </span>,
           ])}
         </div>
       </Dialog>
+      <Dialog
+        open={!!discard}
+        onClose={() => setDiscard(null)}
+        title="Discard the change you have not applied?"
+      >
+        <div className="dialog-body button-row">
+          <Button onClick={() => setDiscard(null)}>Keep editing</Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              discard?.();
+              setDiscard(null);
+            }}
+          >
+            Discard
+          </Button>
+        </div>
+      </Dialog>
       <UpdateBanner />
-      <Toasts toasts={w.toasts} dismiss={w.dismiss} />
+      <Toasts workspace={w} />
     </div>
   );
 }

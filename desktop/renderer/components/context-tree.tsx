@@ -11,7 +11,8 @@ import { Map as MapIcon } from "lucide-react";
 import { layoutTreemap, type ContextEntry } from "../../../src/context-map";
 import type { ResourceType } from "../../../src/schema";
 import type { Resource } from "../../../src/schema";
-import { Badge, Empty } from "./ui";
+import { Badge } from "./ui";
+import { State } from "./state";
 import { ResourceSwitch, switchable } from "./resource-switch";
 export const names: Record<ResourceType, string> = {
   skill: "Skills",
@@ -287,9 +288,8 @@ export function ContextList({
         </TableBody>
       </Table>
       {!entries.length && (
-        <Empty
+        <State
           title="No matching resources"
-          description="Reset the filters or add instructions to this workspace."
         />
       )}
     </div>

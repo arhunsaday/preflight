@@ -12,8 +12,9 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 import { Users, Mail, RefreshCw, Plus, ShieldCheck } from "lucide-react";
 import type { CloudOperation } from "../../../src/cloud-client";
-import type { Workspace } from "../workspace";
-import { Badge, Button, Dialog, Empty, Notice } from "../components/ui";
+import { readable, type Workspace } from "../workspace";
+import { Badge, Button, Dialog, Notice } from "../components/ui";
+import { State } from "../components/state";
 
 const Organization = z.object({
   id: z.string(),
@@ -56,6 +57,8 @@ export function CloudTeams({ workspace: w }: { workspace: Workspace }) {
   );
   const [incoming, setIncoming] = useState<z.infer<typeof Invitation>[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(""),
+    [attempt, setAttempt] = useState(0);
   const [name, setName] = useState(""),
     [slug, setSlug] = useState("");
   const [creating, setCreating] = useState(false);
@@ -115,6 +118,7 @@ export function CloudTeams({ workspace: w }: { workspace: Workspace }) {
     setOrganizations([]);
     setIncoming([]);
     setLoaded(false);
+    setFailed("");
     if (!connected) return;
     let active = true;
     void Promise.all([
@@ -138,12 +142,12 @@ export function CloudTeams({ workspace: w }: { workspace: Workspace }) {
         }
       })
       .catch((e) => {
-        if (active) w.setError(String(e));
+        if (active) setFailed(readable(e));
       });
     return () => {
       active = false;
     };
-  }, [connected, service, w.state?.account.user?.id, w.setError]);
+  }, [connected, service, w.state?.account.user?.id, attempt]);
   if (!connected)
     return (
       <Notice>
@@ -214,7 +218,27 @@ export function CloudTeams({ workspace: w }: { workspace: Workspace }) {
       <div className="team-layout">
         <aside className="team-directory">
           <h3>Organizations</h3>
-          {!loaded && <p className="muted">Loading your organizations…</p>}
+          {failed ? (
+            <State
+              kind="error"
+              title="Your organizations could not be loaded."
+              detail={failed}
+              action={
+                <Button onClick={() => setAttempt((n) => n + 1)}>
+                  <RefreshCw size={15} />
+                  Retry
+                </Button>
+              }
+            />
+          ) : (
+            !loaded && (
+              <State
+                kind="loading"
+                title="Loading your organizations"
+                rows={2}
+              />
+            )
+          )}
           {loaded && !organizations.length && (
             <p className="hint">
               Create your first team, or accept an invitation.
@@ -536,11 +560,7 @@ export function CloudTeams({ workspace: w }: { workspace: Workspace }) {
               </Button>
             </>
           ) : (
-            <Empty
-              title="Pick your crew"
-              description="Choose an organization to manage people, invitations and access."
-              action={<Users size={28} />}
-            />
+            <State icon={Users} title="Choose an organization." />
           )}
         </div>
       </div>

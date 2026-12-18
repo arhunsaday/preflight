@@ -65,6 +65,12 @@ export interface LoadoutCatalog {
 export interface Snapshot {
   root: string;
   home: string;
+  /** Checked-out git branch of the project, when there is one. */
+  branch: string | null;
+  /** Whether Preflight can write to the workspace folder. */
+  writable: boolean;
+  /** Claude Code's permissions.defaultMode, as its settings files set it. */
+  permissionMode: string | null;
   initialized: boolean;
   config: PreflightConfig | null;
   lock: PreflightLock | null;

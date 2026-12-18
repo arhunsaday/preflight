@@ -8,13 +8,14 @@ import {
 } from "./ui/dialog";
 import { Search, CornerDownLeft, ArrowUp, ArrowDown } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { Kbd } from "./kbd";
 
 export interface PaletteEntry {
   id: string;
   label: string;
   group: string;
   icon: LucideIcon;
-  hint?: string;
+  keys?: string[];
   keywords?: string;
   run: () => void;
 }
@@ -144,7 +145,7 @@ export function CommandPalette({
                 >
                   <entry.icon size={17} />
                   {entry.label}
-                  {entry.hint && <small>{entry.hint}</small>}
+                  {entry.keys && <Kbd keys={entry.keys} className="palette-keys" />}
                 </button>
               </div>
             );
@@ -164,7 +165,7 @@ export function CommandPalette({
             <CornerDownLeft size={12} /> open
           </span>
           <span>
-            <kbd>esc</kbd> close
+            <Kbd keys={["esc"]} /> close
           </span>
         </div>
       </DialogContent>

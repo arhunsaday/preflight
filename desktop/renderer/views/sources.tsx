@@ -9,7 +9,9 @@ import {
   Folder,
 } from "lucide-react";
 import type { Workspace } from "../workspace";
-import { Badge, Button, Empty, Notice } from "../components/ui";
+import { useDirty } from "../dirty";
+import { Badge, Button, Notice } from "../components/ui";
+import { State } from "../components/state";
 
 export const EXAMPLE_SOURCE = "github:arhunsaday/agent-kit@main";
 
@@ -20,9 +22,13 @@ export const EXAMPLE_SOURCE = "github:arhunsaday/agent-kit@main";
 export function Sources({ workspace: w }: { workspace: Workspace }) {
   const [spec, setSpec] = useState("");
   const sources = w.snapshot?.sources ?? [];
+  useDirty(!!spec.trim());
   const add = (value: string) => {
     const trimmed = value.trim();
-    if (trimmed) void w.run(["source", "add", trimmed]);
+    if (trimmed)
+      void w.run(["source", "add", trimmed]).then((value) => {
+        if (value !== undefined) setSpec("");
+      });
   };
   return (
     <div className="page-scroll">
@@ -62,10 +68,9 @@ export function Sources({ workspace: w }: { workspace: Workspace }) {
         </Button>
       </form>
       {sources.length === 0 ? (
-        <Empty
+        <State
           icon={Library}
           title="No content source yet"
-          description={`Preflight ships with no skills, plugins or loadouts of its own. Add a repository that holds them, for example ${EXAMPLE_SOURCE}, then browse it in Discover.`}
           action={
             <Button
               variant="primary"

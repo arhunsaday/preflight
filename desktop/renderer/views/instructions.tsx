@@ -3,7 +3,8 @@ import { useState } from "react";
 import { FileText, WandSparkles, CheckCircle2, XCircle } from "lucide-react";
 import type { Workspace } from "../workspace";
 import { plural, tildify } from "../format";
-import { Button, Empty } from "../components/ui";
+import { Button } from "../components/ui";
+import { State } from "../components/state";
 import { FindingRow } from "./configuration";
 
 type Agent = "claude-code" | "codex";
@@ -83,10 +84,9 @@ export function Instructions({ workspace: w }: { workspace: Workspace }) {
         )}
       </div>
       {!files.length && (
-        <Empty
+        <State
           icon={FileText}
           title={`No ${fileNames[agent][effective]} yet`}
-          description="Draft improvements proposes a short file from your setup. Nothing is written until you review and apply it."
         />
       )}
       {files.map((file) => {

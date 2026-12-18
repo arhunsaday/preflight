@@ -36,12 +36,12 @@ import type { Workspace } from "../workspace";
 import {
   Button,
   Badge,
-  Empty,
   Highlight,
   Json,
   Menu,
   Notice,
 } from "../components/ui";
+import { State } from "../components/state";
 import { isTyping, plural, tildify } from "../format";
 import {
   ResourceIcon,
@@ -500,7 +500,7 @@ export function Resources({
               );
             })}
             {!items.length && (
-              <Empty
+              <State
                 icon={
                   query || base.length
                     ? SearchX
@@ -523,15 +523,6 @@ export function Resources({
                             ? "No skills yet"
                             : "No resources yet"
                 }
-                description={
-                  noSource
-                    ? "Preflight ships no catalogue of its own. Add a content source, for example github:arhunsaday/agent-kit, to browse its skills, plugins, hooks and instructions here."
-                    : query || base.length
-                      ? "Try another search or clear your filters."
-                      : mode === "detected"
-                        ? "Every resource your agents can see is already managed here."
-                        : "Browse the catalogue to add a vetted resource, or write your own."
-                }
                 action={
                   noSource && navigate ? (
                     <Button
@@ -551,22 +542,14 @@ export function Resources({
                     >
                       Clear filters
                     </Button>
-                  ) : mode === "installed" ? (
-                    <div className="button-row">
-                      {navigate && (
-                        <Button
-                          variant="primary"
-                          onClick={() => navigate("catalogue")}
-                        >
-                          <Compass size={15} />
-                          Browse catalogue
-                        </Button>
-                      )}
-                      <Button onClick={newResource}>
-                        <Plus size={15} />
-                        Create resource
-                      </Button>
-                    </div>
+                  ) : mode === "installed" && navigate ? (
+                    <Button
+                      variant="primary"
+                      onClick={() => navigate("catalogue")}
+                    >
+                      <Compass size={15} />
+                      Browse catalogue
+                    </Button>
                   ) : undefined
                 }
               />
@@ -807,9 +790,8 @@ export function Resources({
                     resource.content ? (
                       <pre className="content-document">{resource.content}</pre>
                     ) : (
-                      <Empty
+                      <State
                         title="Content not loaded"
-                        description="Inspect the source to fetch its instructions, or edit this resource to add content."
                       />
                     )
                   ) : tab === "configuration" ? (
@@ -924,9 +906,8 @@ export function Resources({
               </Tabs>
             </>
           ) : (
-            <Empty
+            <State
               title="Select a resource"
-              description="Inspect its instructions, configuration and availability before making changes."
             />
           )}
         </section>

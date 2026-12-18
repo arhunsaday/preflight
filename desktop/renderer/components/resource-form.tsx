@@ -1,12 +1,13 @@
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Textarea } from "./ui/textarea";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ResourceSchema, ResourceTypeSchema } from "../../../src/schema";
 import type { Resource } from "../../../src/schema";
 import { buildMcpConfig } from "./mcp-config";
 import { Button, Dialog, Notice } from "./ui";
 import { readable } from "../workspace";
+import { guarded, useDirty } from "../dirty";
 export function ResourceForm({
   resource,
   type = "skill",
@@ -62,12 +63,24 @@ export function ResourceForm({
   );
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const current = JSON.stringify([
+    value,
+    advanced,
+    transport,
+    url,
+    command,
+    args,
+    variables,
+    headers,
+  ]);
+  const initial = useRef(current);
+  useDirty(current !== initial.current);
   const field = (key: keyof typeof value, text: string | boolean) =>
     setValue((prev) => ({ ...prev, [key]: text }));
   return (
     <Dialog
       open
-      onClose={onClose}
+      onClose={() => guarded(onClose)}
       title={
         adding
           ? "Configure resource before adding"
