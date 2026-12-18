@@ -213,6 +213,29 @@ const renderers: Record<string, (v: any) => string | undefined> = {
       ]),
       [2],
     ),
+  recommend: (v: { stacks?: Row[]; recommended?: Row[] }) =>
+    v.stacks && v.recommended
+      ? [
+          v.stacks.length
+            ? table(
+                ["stack", "found in"],
+                v.stacks.map((s) => [s.label, s.evidence]),
+              )
+            : "No known stack detected.",
+          "",
+          v.recommended.length
+            ? table(
+                ["recommended", "type", "mode", "because"],
+                v.recommended.map((r) => [
+                  r.id,
+                  r.type,
+                  r.manual ? "manual" : "on",
+                  r.why,
+                ]),
+              ) + "\n\nAdd them: preflight recommend --apply"
+            : "Nothing to add.",
+        ].join("\n")
+      : undefined,
   "loadouts list": (v: {
     loadouts: string[];
     presets: Record<string, string[]>;
@@ -253,6 +276,7 @@ const renderers: Record<string, (v: any) => string | undefined> = {
       window: v.window,
       sessions: v.sessions,
       cacheHitRate: `${Math.round(Number(v.cacheHitRate) * 100)}%`,
+      ...(v.quality ? { quality: v.quality } : {}),
       cost: `$${cost.usd.toFixed(2)}${cost.complete ? "" : " (partial)"}`,
       ...totals,
     });

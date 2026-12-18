@@ -3,7 +3,8 @@ import { useState } from "react";
 import { Download, FolderGit2, Search } from "lucide-react";
 import type { HarnessId, ResourceType } from "../../../src/schema";
 import type { Workspace } from "../workspace";
-import { Button, Empty, Notice } from "../components/ui";
+import { Button, Notice } from "../components/ui";
+import { State } from "../components/state";
 import { plural } from "../format";
 import { HarnessBadge, ResourceIcon } from "../components/semantic-icons";
 
@@ -34,6 +35,8 @@ const agents: { id: HarnessId; label: string }[] = [
   { id: "claude-code", label: "Claude Code" },
   { id: "codex", label: "Codex" },
   { id: "cursor", label: "Cursor" },
+  { id: "opencode", label: "OpenCode" },
+  { id: "copilot", label: "Copilot CLI" },
 ];
 const isReport = (value: unknown): value is Report =>
   !!value && typeof value === "object" && "found" in value;
@@ -131,10 +134,9 @@ export function GithubInstall({ workspace: w }: { workspace: Workspace }) {
             <Notice key={i}>{note}</Notice>
           ))}
           {!all.length && (
-            <Empty
+            <State
               icon={FolderGit2}
               title="Nothing to install"
-              description="This repository has no SKILL.md, agents/ or commands/ folder, .mcp.json or plugin marketplace."
             />
           )}
           {Object.entries(report.found).map(([type, items]) => (
@@ -200,10 +202,9 @@ export function GithubInstall({ workspace: w }: { workspace: Workspace }) {
           </div>
         </div>
       ) : (
-        <Empty
+        <State
           icon={FolderGit2}
           title="Install from any repository"
-          description="Enter owner/repo, for example anthropics/skills. Preflight pins the commit it reads and records where each resource came from."
         />
       )}
     </>

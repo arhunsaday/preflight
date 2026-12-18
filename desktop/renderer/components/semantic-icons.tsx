@@ -11,6 +11,8 @@ import {
   Asterisk,
   MousePointer2,
   Hexagon,
+  Braces,
+  Plane,
   FileText,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -89,6 +91,8 @@ export function HarnessBadge({
     "claude-code": { Icon: Asterisk, name: "Claude Code", short: "Claude", weight: 2.25 },
     codex: { Icon: Hexagon, name: "Codex", short: "Codex", weight: stroke },
     cursor: { Icon: MousePointer2, name: "Cursor", short: "Cursor", weight: stroke },
+    opencode: { Icon: Braces, name: "OpenCode", short: "OpenCode", weight: stroke },
+    copilot: { Icon: Plane, name: "Copilot CLI", short: "Copilot", weight: stroke },
   }[harness];
   const Icon = meta.Icon;
   return (

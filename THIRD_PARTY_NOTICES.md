@@ -18,6 +18,8 @@ license. Each adapted file names its source in a header comment.
   - `engine/reflect.mjs` and `scripts/lib/redact.mjs` → `src/reflect.ts`
     (session ranking by trouble signals, redacted trajectories, redaction
     patterns).
+  - The dependency and marker-file stack detection of `engine/detect.mjs`
+    informs `src/recommend.ts` (stack detection and recommended set).
 
 ```
 MIT License
@@ -75,5 +77,9 @@ The full MIT text above applies to pstack as well.
   (every `SKILL.md`, `.md` files in `agents/` and `commands/` folders, and
   `.mcp.json` files) → `scanRepository` in `src/repo-install.ts`. No code is
   copied; the rules are written again in TypeScript.
+- Consulted: the per-agent table of config paths and MCP keys in its README
+  and `crates/bridle/src/install/mcp_config.rs` informed the OpenCode and
+  Copilot CLI adapters (`src/adapters/opencode.ts`, `src/adapters/copilot.ts`),
+  checked against each agent's current documentation.
 
 The full MIT text above applies to Bridle as well.

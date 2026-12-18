@@ -17,7 +17,13 @@ export type ResourceType = z.infer<typeof ResourceTypeSchema>;
 export const ScopeSchema = z.enum(["global", "project"]);
 export type Scope = z.infer<typeof ScopeSchema>;
 
-export const HarnessIdSchema = z.enum(["claude-code", "cursor", "codex"]);
+export const HarnessIdSchema = z.enum([
+  "claude-code",
+  "cursor",
+  "codex",
+  "opencode",
+  "copilot",
+]);
 export type HarnessId = z.infer<typeof HarnessIdSchema>;
 
 const jsonValue: z.ZodType<unknown> = z.lazy(() =>
@@ -140,12 +146,42 @@ export const doctorDefaults = {
 } satisfies Required<DoctorSettings>;
 export type DoctorThresholds = typeof doctorDefaults;
 
+export const COMMAND_NAMES = [
+  "install",
+  "check",
+  "lint",
+  "test",
+  "build",
+] as const;
+export const CommandNameSchema = z.enum(COMMAND_NAMES);
+export type CommandName = z.infer<typeof CommandNameSchema>;
+/** The project's shell commands, declared once: `preflight run <name>`. */
+export const CommandContractSchema = z
+  .object({
+    install: z.string().min(1).optional(),
+    check: z.string().min(1).optional(),
+    lint: z.string().min(1).optional(),
+    test: z.string().min(1).optional(),
+    build: z.string().min(1).optional(),
+  })
+  .strict();
+export type CommandContract = z.infer<typeof CommandContractSchema>;
+
+/** Environment variables the project needs besides those in `.env.example`. */
+export const EnvSettingsSchema = z
+  .object({
+    keys: z.array(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/)).default([]),
+  })
+  .strict();
+
 export const PreflightConfigSchema = z
   .object({
     version: z.literal(1),
     activeProfile: z.string().min(1).default("default"),
     profiles: z.record(z.string(), ProfileSchema),
     doctor: DoctorSettingsSchema.optional(),
+    commands: CommandContractSchema.optional(),
+    env: EnvSettingsSchema.optional(),
   })
   .strict()
   .superRefine((config, context) => {

@@ -22,7 +22,8 @@ import {
 import type { ArenaReport } from "../../../src/bench-arena.js";
 import type { Checklist } from "../../../src/bench-checklist.js";
 import type { Workspace } from "../workspace";
-import { Button, Empty, Badge, Notice } from "../components/ui";
+import { Button, Badge, Notice } from "../components/ui";
+import { State } from "../components/state";
 const STATUS = {
   pass: { Icon: CircleCheck, word: "Pass", tone: "green" },
   warn: { Icon: TriangleAlert, word: "Warning", tone: "amber" },
@@ -212,9 +213,8 @@ export function Benchmarks({ workspace: w }: { workspace: Workspace }) {
             </TableBody>
           </Table>
         ) : (
-          <Empty
+          <State
             title="No benchmark runs yet"
-            description="Generate the ten-task suite or use your own manifest, then preview your first run."
           />
         )}
       </div>

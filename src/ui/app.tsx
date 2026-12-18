@@ -376,7 +376,7 @@ export function App({ context }: { context: Context }) {
     const controller = new AbortController();
     running.current = controller;
     try {
-      const value = await execute(full, context, controller.signal);
+      const value = await execute(full, context, "json", controller.signal);
       if (!mounted.current) return;
       setResult({ title: options.title, value, command: argv[0]! });
       if (options.confirm) {

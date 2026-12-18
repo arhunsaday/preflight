@@ -40,7 +40,8 @@ import {
 } from "lucide-react";
 import type { Workspace } from "../workspace";
 import { humanize, plural, relativeTime, tildify } from "../format";
-import { Badge, Button, Empty, Json, Notice } from "../components/ui";
+import { Badge, Button, Json, Notice } from "../components/ui";
+import { State } from "../components/state";
 import { ReflectPanel } from "./reflect";
 
 export function Projects({ workspace: w }: { workspace: Workspace }) {
@@ -113,10 +114,9 @@ export function Projects({ workspace: w }: { workspace: Workspace }) {
           })}
         </div>
       ) : (
-        <Empty
+        <State
           icon={FolderOpen}
           title="No projects yet"
-          description="Open a repository to give it its own skills and MCP servers on top of your global setup."
           action={
             <Button onClick={() => void w.chooseProject()}>
               <FolderPlus size={15} />
@@ -341,10 +341,9 @@ export function Doctor({ workspace: w }: { workspace: Workspace }) {
         </section>
       )}
       {!findings.length ? (
-        <Empty
+        <State
           icon={ShieldCheck}
           title="No findings"
-          description="The doctor found nothing to report for this workspace's configured agents."
         />
       ) : (
         !filtered.length && (
@@ -490,16 +489,14 @@ export function Usage({ workspace: w }: { workspace: Workspace }) {
         </span>
       </label>
       {!reading || w.snapshot?.transcriptsOff ? (
-        <Empty
+        <State
           icon={ActivityIcon}
           title="Transcript reading is off"
-          description="Usage, skill utilisation and pruning proposals need transcripts. Turn the setting on to measure them."
         />
       ) : !usage || !measured ? (
-        <Empty
+        <State
           icon={ActivityIcon}
           title="Usage is unknown"
-          description="No readable transcripts were found in the last 30 days. Use your skills and MCP servers in a session, then refresh to measure their use."
         />
       ) : (
         <>
@@ -538,6 +535,30 @@ export function Usage({ workspace: w }: { workspace: Workspace }) {
               </small>
             </div>
           </div>
+          <div className="metrics">
+            <div>
+              <span>Reads before first edit</span>
+              <strong>{usage.quality.readsBeforeEdit.toLocaleString()}</strong>
+              <small>
+                {usage.quality.searchesBeforeEdit.toLocaleString()} searches
+              </small>
+            </div>
+            <div>
+              <span>Guards triggered</span>
+              <strong>{usage.quality.guards.toLocaleString()}</strong>
+              <small>blocked or denied tool calls</small>
+            </div>
+            <div>
+              <span>Hook errors</span>
+              <strong>{usage.quality.hookErrors.toLocaleString()}</strong>
+              <small>failed or timed out</small>
+            </div>
+            <div>
+              <span>Stop-hook blocks</span>
+              <strong>{usage.quality.stopBlocks.toLocaleString()}</strong>
+              <small>agent sent back to work</small>
+            </div>
+          </div>
           {!usage.costEstimate.complete && (
             <Notice tone="info">
               No price for {usage.costEstimate.unpricedModels.join(", ")}:{" "}
@@ -569,6 +590,12 @@ export function Usage({ workspace: w }: { workspace: Workspace }) {
                   <TableHead>Tokens</TableHead>
                   <TableHead>Cache hit</TableHead>
                   <TableHead>Cost</TableHead>
+                  <TableHead title="Reads and searches before the first edit">
+                    Read / search
+                  </TableHead>
+                  <TableHead>Guards</TableHead>
+                  <TableHead>Hook errors</TableHead>
+                  <TableHead>Stop blocks</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -587,6 +614,12 @@ export function Usage({ workspace: w }: { workspace: Workspace }) {
                     <TableCell>
                       {s.unpricedTokens ? "—" : usd(s.cost)}
                     </TableCell>
+                    <TableCell>
+                      {s.readsBeforeEdit} / {s.searchesBeforeEdit}
+                    </TableCell>
+                    <TableCell>{s.guards}</TableCell>
+                    <TableCell>{s.hookErrors}</TableCell>
+                    <TableCell>{s.stopBlocks}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -684,10 +717,9 @@ export function Profiles({ workspace: w }: { workspace: Workspace }) {
         </div>
       </div>
       {!config ? (
-        <Empty
+        <State
           icon={Layers}
           title="No profiles yet"
-          description="Initialize this workspace to create its default profile."
         />
       ) : (
         <div className="profile-list">
@@ -848,10 +880,9 @@ export function Loadouts({
   if (w.snapshot && !w.snapshot.loadouts.length)
     return (
       <div className="page-scroll">
-        <Empty
+        <State
           icon={Package}
           title="No loadouts yet"
-          description="Loadouts come from content sources. Add one, such as github:arhunsaday/agent-kit, to list its role and stack bundles here."
           action={
             navigate ? (
               <Button variant="primary" onClick={() => navigate("sources")}>
@@ -992,7 +1023,7 @@ export function Loadouts({
             ) : detail !== null ? (
               <Json value={detail} />
             ) : (
-              <p className="muted">Loading composition…</p>
+              <State kind="loading" title="Loading composition" rows={2} />
             )}
             <Notice tone="info">
               External prerequisites must be installed separately. A loadout
@@ -1000,10 +1031,9 @@ export function Loadouts({
             </Notice>
           </>
         ) : (
-          <Empty
+          <State
             icon={Package}
             title="Choose a loadout"
-            description="Each loadout is a curated set of skills, agents and MCP servers, with the reasoning behind every choice."
           />
         )}
       </div>
@@ -1084,18 +1114,16 @@ export function Activity({ workspace: w }: { workspace: Workspace }) {
         </Button>
       </div>
       {!initialized ? (
-        <Empty
+        <State
           icon={History}
           title="No history yet"
-          description="Initialize this workspace; every change made through Preflight will be recorded here."
         />
       ) : entries === null ? (
-        <p className="muted">Loading history…</p>
+        <State kind="loading" title="Loading history" />
       ) : !entries.length ? (
-        <Empty
+        <State
           icon={History}
           title="No changes recorded"
-          description="Changes you apply from Preflight or the CLI will appear here, newest first."
         />
       ) : (
         <ol className="timeline">

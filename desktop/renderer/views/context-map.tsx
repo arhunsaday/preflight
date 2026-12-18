@@ -12,7 +12,8 @@ import {
   names,
   count,
 } from "../components/context-tree";
-import { Badge, Button, Empty } from "../components/ui";
+import { Badge, Button } from "../components/ui";
+import { State } from "../components/state";
 export function ContextMap({ workspace: w }: { workspace: Workspace }) {
   const [mode, setMode] = useState<"potential" | "catalogue">("potential");
   const [harness, setHarness] = useState("all"),
@@ -93,6 +94,8 @@ export function ContextMap({ workspace: w }: { workspace: Workspace }) {
             <option value="claude-code">Claude Code</option>
             <option value="cursor">Cursor</option>
             <option value="codex">Codex</option>
+            <option value="opencode">OpenCode</option>
+            <option value="copilot">Copilot CLI</option>
           </NativeSelect>
         </label>
         <label>
@@ -196,9 +199,8 @@ export function ContextMap({ workspace: w }: { workspace: Workspace }) {
                 zoom={setType}
               />
             ) : (
-              <Empty
+              <State
                 title="No sized content in this selection"
-                description="Try another scenario or filter. Unmeasured resources are listed below; unknown does not mean zero."
               />
             )
           ) : (

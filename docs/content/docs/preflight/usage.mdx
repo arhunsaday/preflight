@@ -31,6 +31,19 @@ preflight usage --by day --project /path/to/repo
 - A skill's tokens run from after its `Skill` call to the next user prompt. Codex has no skill call to observe.
 - Tool calls count once per tool-use id. Text mentions do not count.
 
+## Quality signals
+
+For Claude Code, each session and the report (`quality`) also carry signals about how the agent worked. They come from the main conversation only; subagent lines are ignored.
+
+| Signal | Counted from |
+| --- | --- |
+| `searchesBeforeEdit`, `readsBeforeEdit` | `Grep`/`Glob` and `Read` calls before the first `Edit`, `Write`, `MultiEdit` or `NotebookEdit` (all calls when the session never edits) |
+| `hookErrors` | Failed hooks in a Stop summary, and non-blocking or cancelled (timed out) hook events |
+| `guards` | Tool calls that came back as a permission denial, a user rejection, a `Blocked:` error or a hook block |
+| `stopBlocks` | Stop hooks that sent the agent back to work |
+
+The window filters sessions by their token rows; the signals are not split by day. Codex sessions report zeros.
+
 ## Cost estimate
 
 Costs use Anthropic list prices from `src/data/prices.json`, which names its source and retrieval date. Cache writes cost 1.25× input for 5 minutes and 2× for 1 hour; fast mode doubles a message. Batch, data-residency, plan and negotiated prices are not applied, so the figure is an estimate. Codex (OpenAI) models have no price in the table: their tokens are reported as `unpricedTokens` and listed in `unpricedModels`, and the estimate is marked incomplete rather than counting them as free.
@@ -41,6 +54,6 @@ Costs use Anthropic list prices from `src/data/prices.json`, which names its sou
 
 ## Desktop
 
-**Health → Usage** shows the last 30 days: tokens, cache hit rate, estimated cost, sessions per agent, a bar chart of tokens per day, and the top sessions and skills. The **Read conversation transcripts** setting on that page is on by default. Turn it off and the app stops reading transcripts; usage and prune then report nothing.
+**Health → Usage** shows the last 30 days: tokens, cache hit rate, estimated cost, sessions per agent, the quality signals, a bar chart of tokens per day, and the top sessions and skills. The **Read conversation transcripts** setting on that page is on by default. Turn it off and the app stops reading transcripts; usage and prune then report nothing.
 
 Adapted from [agent-compass](https://github.com/me-cedric/agent-compass) `engine/usage.mjs` (MIT); see `THIRD_PARTY_NOTICES.md`.

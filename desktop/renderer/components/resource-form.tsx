@@ -1,12 +1,13 @@
 import { Input } from "./ui/input";
 import { NativeSelect } from "./ui/native-select";
 import { Textarea } from "./ui/textarea";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ResourceSchema, ResourceTypeSchema } from "../../../src/schema";
 import type { Resource } from "../../../src/schema";
 import { buildMcpConfig } from "./mcp-config";
 import { Button, Dialog, Notice } from "./ui";
 import { readable } from "../workspace";
+import { guarded, useDirty } from "../dirty";
 export function ResourceForm({
   resource,
   type = "skill",
@@ -38,6 +39,8 @@ export function ResourceForm({
     claude: resource?.harnesses.includes("claude-code") ?? true,
     cursor: resource?.harnesses.includes("cursor") ?? false,
     codex: resource?.harnesses.includes("codex") ?? false,
+    opencode: resource?.harnesses.includes("opencode") ?? false,
+    copilot: resource?.harnesses.includes("copilot") ?? false,
   });
   const [advanced, setAdvanced] = useState(false);
   const [transport, setTransport] = useState(
@@ -62,12 +65,24 @@ export function ResourceForm({
   );
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const current = JSON.stringify([
+    value,
+    advanced,
+    transport,
+    url,
+    command,
+    args,
+    variables,
+    headers,
+  ]);
+  const initial = useRef(current);
+  useDirty(current !== initial.current);
   const field = (key: keyof typeof value, text: string | boolean) =>
     setValue((prev) => ({ ...prev, [key]: text }));
   return (
     <Dialog
       open
-      onClose={onClose}
+      onClose={() => guarded(onClose)}
       title={
         adding
           ? "Configure resource before adding"
@@ -113,6 +128,8 @@ export function ResourceForm({
                 ...(value.claude ? ["claude-code"] : []),
                 ...(value.cursor ? ["cursor"] : []),
                 ...(value.codex ? ["codex"] : []),
+                ...(value.opencode ? ["opencode"] : []),
+                ...(value.copilot ? ["copilot"] : []),
               ],
               content: value.content,
               config,
@@ -207,6 +224,22 @@ export function ResourceForm({
                 onChange={(e) => field("codex", e.target.checked)}
               />
               Codex
+            </label>
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={value.opencode}
+                onChange={(e) => field("opencode", e.target.checked)}
+              />
+              OpenCode
+            </label>
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={value.copilot}
+                onChange={(e) => field("copilot", e.target.checked)}
+              />
+              Copilot CLI
             </label>
           </fieldset>
           {value.type === "mcp" ? (

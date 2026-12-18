@@ -8,6 +8,7 @@ import { buildContextReport, contextResources } from "./context-map.js";
 import { PreflightService } from "./service.js";
 import { buildStatus } from "./status.js";
 import { type Context } from "./adapters.js";
+import type { OutputMode } from "./output.js";
 import {
   ResourceSchema,
   ResourceTypeSchema,
@@ -15,6 +16,7 @@ import {
   ScopeSchema,
   SharePayloadSchema,
   PreflightConfigSchema,
+  CommandNameSchema,
   type Resource,
 } from "./schema.js";
 import {
@@ -31,6 +33,9 @@ import {
   mcpRegistry,
   skillsSource,
   githubSource,
+  githubSearch,
+  claudeMarketplaces,
+  geminiExtensions,
   inspectRemote,
 } from "./catalog.js";
 import {
@@ -55,8 +60,15 @@ import { runArena, type ArenaSide } from "./bench-arena.js";
 import { DEFAULT_MAX_CV, DEFAULT_MIN_RUNS } from "./bench-checklist.js";
 import { retrofit } from "./retrofit.js";
 import { skillMode, toggleResources } from "./toggle.js";
+import { recommend } from "./recommend.js";
 import { reflectCommands } from "./reflect.js";
 import { runCancellable } from "./cancel.js";
+import {
+  detectAndWrite,
+  envCheck,
+  listCommands,
+  runProjectCommand,
+} from "./project-run.js";
 import { applyFiles, readText, jsonText, recover } from "./transaction.js";
 import { defaultService } from "./auth-client.js";
 import packageJson from "../package.json" with { type: "json" };
@@ -103,11 +115,13 @@ async function directoryCatalog(path: string): Promise<SourceCatalog> {
 export const execute = (
   args: string[],
   context: Context,
+  mode: OutputMode = "json",
   signal?: AbortSignal,
-) => runCancellable(signal, () => dispatch(args, context));
+) => runCancellable(signal, () => dispatch(args, context, mode));
 async function dispatch(
   args: string[],
   context: Context,
+  mode: OutputMode = "json",
 ): Promise<unknown> {
   let result: unknown;
   const program = new Command();
@@ -501,6 +515,9 @@ async function dispatch(
           "mcp-registry",
           "skills.sh",
           "github",
+          "claude-marketplaces",
+          "gemini-extensions",
+          "github-search",
         ])
         .parse(options.source ?? "all");
       const configured =
@@ -511,7 +528,17 @@ async function dispatch(
         id: c.source,
         search: async () => c.resources,
       }));
-      if (options.online || ["mcp-registry", "skills.sh"].includes(selected)) {
+      if (["all", "claude-marketplaces"].includes(selected))
+        sources.push(claudeMarketplaces(ctx().home));
+      if (
+        options.online ||
+        [
+          "mcp-registry",
+          "skills.sh",
+          "gemini-extensions",
+          "github-search",
+        ].includes(selected)
+      ) {
         if (
           ["all", "mcp-registry"].includes(selected) &&
           options.type !== "skill"
@@ -519,6 +546,13 @@ async function dispatch(
           sources.push(mcpRegistry);
         if (["all", "skills.sh"].includes(selected) && options.type !== "mcp")
           sources.push(skillsSource);
+        if (
+          ["all", "gemini-extensions"].includes(selected) &&
+          !["mcp", "skill"].includes(options.type)
+        )
+          sources.push(geminiExtensions);
+        if (["all", "github-search"].includes(selected) && options.type !== "mcp")
+          sources.push(githubSearch);
       }
       if (selected === "github" && !options.github)
         throw new Error("Specify --github owner/repo for GitHub search");
@@ -548,7 +582,7 @@ async function dispatch(
   search
     .option(
       "--source <source>",
-      "all, sources (configured content sources), mcp-registry, skills.sh or github",
+      "all, sources (configured content sources), mcp-registry, skills.sh, claude-marketplaces, gemini-extensions, github-search or github",
     )
     .option("--online")
     .option("--github <owner/repo>")
@@ -826,6 +860,7 @@ async function dispatch(
         window: usage.window,
         totals: usage.totals,
         cacheHitRate: usage.cacheHitRate,
+        quality: usage.quality,
         costEstimate: usage.costEstimate,
         sessions: usage.sessions,
         rows,
@@ -844,6 +879,33 @@ async function dispatch(
       "--codex-home <directory>",
       "Codex home (default CODEX_HOME or ~/.codex)",
     );
+  command(
+    "run [name]",
+    "Run a project command (install, check, lint, test, build); without a name, list them",
+    async (name: string | undefined, options) => {
+      if (options.detect) return detectAndWrite(ctx().root, dry());
+      if (!name) return listCommands(ctx().root);
+      const { name: ran, command, status, exitCode, durationMs } =
+        await runProjectCommand(ctx().root, CommandNameSchema.parse(name), {
+          json: mode === "json",
+          ...(options.junit ? { junit: options.junit } : {}),
+        });
+      return { name: ran, command, status, exitCode, durationMs };
+    },
+  )
+    .option(
+      "--detect",
+      "write commands found in package.json, Makefile or pyproject.toml, and the agent instructions",
+    )
+    .option("--junit <file>", "write a JUnit XML report of the run");
+  program
+    .command("env")
+    .description("Environment variables")
+    .command("check")
+    .description("Report keys missing from or extra in .env; never prints values")
+    .action(async () => {
+      result = await envCheck(ctx().root);
+    });
   reflectCommands(program, { ctx, dry, done: (value) => (result = value) });
   command(
     "prune",
@@ -1029,6 +1091,22 @@ async function dispatch(
       }
       result = await service().import(plan.resources, dry(), `loadout:${name}`);
     });
+  command(
+    "recommend",
+    "Detect the project stack and recommend MCP servers and manual skills; --apply adds them",
+    async (options) => {
+      const { resources, ...report } = await recommend(
+        ctx().root,
+        await catalog(),
+        [
+          ...(await service().list().catch(() => [])),
+          ...(await service().detect()).flatMap((state) => state.resources),
+        ],
+      );
+      if (!options.apply || !resources.length) return report;
+      return service().import(resources, dry(), "recommend");
+    },
+  ).option("--apply", "add the recommended resources (without it, only list)");
   command(
     "retrofit",
     "Detect the stack and generate a project contract",

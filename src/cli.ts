@@ -61,7 +61,7 @@ async function main() {
     return;
   }
   const result = await withCliAccount(args, context.home, () =>
-    execute(args.length ? args : ["--help"], context),
+    execute(args.length ? args : ["--help"], context, mode),
   );
   process.stdout.write(
     typeof result === "string"
@@ -70,6 +70,9 @@ async function main() {
         ? renderText(commandPath(args), result)
         : JSON.stringify(result ?? null, null, 2) + "\n",
   );
+  // `run` and `env check` report their outcome through the exit code.
+  const code = (result as { exitCode?: unknown } | null)?.exitCode;
+  if (typeof code === "number") process.exitCode = code;
 }
 main().catch((error) => {
   const message = error instanceof Error ? error.message : String(error);

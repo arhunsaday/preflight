@@ -242,6 +242,7 @@ it("strips managed and inherited share tokens before running a real MCP subproce
     entryPoints: ["desktop/worker.ts"],
     outfile: worker,
     bundle: true,
+    alias: { "jsonc-parser": "jsonc-parser/lib/esm/main.js" },
     platform: "node",
     format: "esm",
     banner: {

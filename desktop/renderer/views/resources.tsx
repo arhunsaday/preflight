@@ -36,12 +36,12 @@ import type { Workspace } from "../workspace";
 import {
   Button,
   Badge,
-  Empty,
   Highlight,
   Json,
   Menu,
   Notice,
 } from "../components/ui";
+import { State } from "../components/state";
 import { isTyping, plural, tildify } from "../format";
 import {
   ResourceIcon,
@@ -59,6 +59,7 @@ import {
   switchable,
   switchState,
 } from "../components/resource-switch";
+import { StackRecommendation } from "../components/stack-recommendation";
 import { GithubInstall } from "./github-install";
 /** First free "<id>-copy", "<id>-copy-2", … so Duplicate never collides. */
 const copyId = (id: string, taken: Set<string>) => {
@@ -321,6 +322,8 @@ export function Resources({
           <option value="claude-code">Claude Code</option>
           <option value="cursor">Cursor</option>
           <option value="codex">Codex</option>
+          <option value="opencode">OpenCode</option>
+          <option value="copilot">Copilot CLI</option>
         </NativeSelect>
         {mode === "installed" && (
           <Button variant="primary" disabled={!!w.busy} onClick={newResource}>
@@ -329,6 +332,13 @@ export function Resources({
           </Button>
         )}
       </div>
+      {mode === "detected" && w.snapshot?.recommendation && (
+        <StackRecommendation
+          recommendation={w.snapshot.recommendation}
+          disabled={!!w.busy || !w.snapshot.initialized}
+          onApply={() => perform(["recommend", "--apply"])}
+        />
+      )}
       {mode === "catalogue" && channel === "online" ? (
         <div className="discovery-sources">
           <label>
@@ -345,6 +355,9 @@ export function Resources({
               <option value="mcp-registry">Official MCP Registry</option>
               <option value="github">GitHub repository</option>
               <option value="skills.sh">skills.sh (token required)</option>
+              <option value="gemini-extensions">Gemini extensions</option>
+              <option value="github-search">GitHub search</option>
+              <option value="claude-marketplaces">Claude marketplaces</option>
               <option value="all">All online sources + library</option>
             </NativeSelect>
           </label>
@@ -489,6 +502,7 @@ export function Resources({
                         )}{" "}
                         {r.scope === "project" ? "Project" : "Global"}
                       </span>
+                      {online && r.tags[0] && <span>{r.tags[0]}</span>}
                       <span className="row-harnesses">
                         {r.harnesses.map((h) => (
                           <HarnessBadge key={h} harness={h} compact />
@@ -500,7 +514,7 @@ export function Resources({
               );
             })}
             {!items.length && (
-              <Empty
+              <State
                 icon={
                   query || base.length
                     ? SearchX
@@ -523,15 +537,6 @@ export function Resources({
                             ? "No skills yet"
                             : "No resources yet"
                 }
-                description={
-                  noSource
-                    ? "Preflight ships no catalogue of its own. Add a content source, for example github:arhunsaday/agent-kit, to browse its skills, plugins, hooks and instructions here."
-                    : query || base.length
-                      ? "Try another search or clear your filters."
-                      : mode === "detected"
-                        ? "Every resource your agents can see is already managed here."
-                        : "Browse the catalogue to add a vetted resource, or write your own."
-                }
                 action={
                   noSource && navigate ? (
                     <Button
@@ -551,22 +556,14 @@ export function Resources({
                     >
                       Clear filters
                     </Button>
-                  ) : mode === "installed" ? (
-                    <div className="button-row">
-                      {navigate && (
-                        <Button
-                          variant="primary"
-                          onClick={() => navigate("catalogue")}
-                        >
-                          <Compass size={15} />
-                          Browse catalogue
-                        </Button>
-                      )}
-                      <Button onClick={newResource}>
-                        <Plus size={15} />
-                        Create resource
-                      </Button>
-                    </div>
+                  ) : mode === "installed" && navigate ? (
+                    <Button
+                      variant="primary"
+                      onClick={() => navigate("catalogue")}
+                    >
+                      <Compass size={15} />
+                      Browse catalogue
+                    </Button>
                   ) : undefined
                 }
               />
@@ -807,9 +804,8 @@ export function Resources({
                     resource.content ? (
                       <pre className="content-document">{resource.content}</pre>
                     ) : (
-                      <Empty
+                      <State
                         title="Content not loaded"
-                        description="Inspect the source to fetch its instructions, or edit this resource to add content."
                       />
                     )
                   ) : tab === "configuration" ? (
@@ -924,9 +920,8 @@ export function Resources({
               </Tabs>
             </>
           ) : (
-            <Empty
+            <State
               title="Select a resource"
-              description="Inspect its instructions, configuration and availability before making changes."
             />
           )}
         </section>

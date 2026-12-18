@@ -18,6 +18,8 @@ export const readable = (e: unknown) =>
 export interface Toast {
   id: number;
   text: string;
+  kind: "success" | "error" | "info";
+  at: number;
 }
 /** What the result dialog shows: the value and the command that produced it. */
 export interface Outcome {
@@ -41,6 +43,7 @@ const describe = (args: string[]) => {
     fork: "Resource duplicated",
     install: "Installer finished",
     retrofit: "AGENTS.md generated",
+    recommend: "Recommended set added",
     rollback: "Last change rolled back",
     recover: "Interrupted operation recovered",
     apply: "Shared setup imported",
@@ -64,6 +67,7 @@ export function useWorkspace() {
     [busy, setBusy] = useState(""),
     [error, setError] = useState(""),
     [toasts, setToasts] = useState<Toast[]>([]),
+    [notifications, setNotifications] = useState<Toast[]>([]),
     [prepared, setPrepared] = useState<Prepared | null>(null),
     [outcome, setOutcome] = useState<Outcome | undefined>(undefined);
   const refreshing = useRef<Promise<void> | null>(null);
@@ -82,24 +86,30 @@ export function useWorkspace() {
       refreshing.current = null;
     }
   }, []);
-  useEffect(() => {
-    setBusy("Opening workspace…");
-    void reload()
-      .catch((e) => setError(String(e)))
-      .finally(() => setBusy(""));
-  }, [reload]);
   const dismiss = useCallback(
     (id: number) => setToasts((all) => all.filter((t) => t.id !== id)),
     [],
   );
+  // Every toast also lands in the notification drawer. Errors stay on screen
+  // until dismissed; the rest leave after a few seconds.
   const notify = useCallback(
-    (text: string) => {
-      const id = ++toastId.current;
-      setToasts((all) => [...all.slice(-1), { id, text }]);
-      setTimeout(() => dismiss(id), 4500);
+    (text: string, kind: Toast["kind"] = "success") => {
+      const toast = { id: ++toastId.current, text, kind, at: Date.now() };
+      setToasts((all) => [...all.filter((t) => t.kind === "error"), toast].slice(-4));
+      setNotifications((all) => [toast, ...all].slice(0, 100));
+      if (kind !== "error") setTimeout(() => dismiss(toast.id), 4500);
     },
     [dismiss],
   );
+  useEffect(() => {
+    setBusy("Opening workspace…");
+    void reload()
+      .catch((e) => {
+        setError(readable(e));
+        notify(readable(e), "error");
+      })
+      .finally(() => setBusy(""));
+  }, [reload, notify]);
   const task = async <T>(label: string, fn: () => Promise<T>) => {
     setError("");
     setBusy(label);
@@ -107,6 +117,7 @@ export function useWorkspace() {
       return await fn();
     } catch (e) {
       setError(readable(e));
+      notify(readable(e), "error");
       return undefined;
     } finally {
       setBusy("");
@@ -159,6 +170,8 @@ export function useWorkspace() {
     busy,
     error,
     toasts,
+    notifications,
+    setNotifications,
     prepared,
     outcome,
     setState,

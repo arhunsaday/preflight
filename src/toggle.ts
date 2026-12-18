@@ -2,6 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { createAdapters, type Context } from "./adapters.js";
 import { frontmatter } from "./adapters/common.js";
+import { setOpenCodeDisabled } from "./adapters/opencode.js";
 import { listingTokens } from "./context-map.js";
 import { readGlobalSetup } from "./doctor-global.js";
 import { ResourceSchema, type Resource } from "./schema.js";
@@ -17,7 +18,8 @@ import {
  * Turn a resource off and on, and make a skill manual or automatic.
  *
  * Off uses the switch the harness has when there is one: Claude Code
- * `enabledPlugins`, `disabledMcpjsonServers`, and Codex `enabled = false`.
+ * `enabledPlugins`, `disabledMcpjsonServers`, Codex `enabled = false` and
+ * OpenCode `disabled: true`.
  * Otherwise the entry or file moves to a store that Preflight owns
  * (`.preflight/disabled/` under the home or project folder) and `enable`
  * puts it back. Every write is previewed and journaled like other edits.
@@ -213,7 +215,11 @@ const harnessOf = (rel: string) =>
     ? "claude-code"
     : rel.startsWith(".cursor")
       ? "cursor"
-      : "codex";
+      : rel.startsWith(".opencode") || rel.startsWith(".config/opencode")
+        ? "opencode"
+        : rel.startsWith(".copilot") || rel.startsWith(".github")
+          ? "copilot"
+          : "codex";
 const slug = (s: string) => s.replace(/[^a-z0-9._-]/gi, "-");
 
 interface Stored {
@@ -514,6 +520,9 @@ export async function toggleResources(
         ["mcp_servers", r.name],
         next,
       );
+    } else if (r.type === "mcp" && harness === "opencode") {
+      const file = await obtain(path);
+      file.after = setOpenCodeDisabled(file.after ?? "", r.name, !on);
     } else if (
       r.type === "mcp" &&
       harness === "claude-code" &&

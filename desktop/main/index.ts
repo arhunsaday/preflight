@@ -139,6 +139,17 @@ async function createWindow() {
       });
     }
   });
+  // The renderer cancels unload while a change is not applied yet.
+  window.webContents.on("will-prevent-unload", (event) => {
+    const choice = dialog.showMessageBoxSync(window, {
+      type: "warning",
+      message: "Discard the change you have not applied?",
+      buttons: ["Keep editing", "Discard and close"],
+      defaultId: 0,
+      cancelId: 0,
+    });
+    if (choice === 1) event.preventDefault();
+  });
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   window.webContents.on("will-navigate", (event) => event.preventDefault());
   window.webContents.session.setPermissionRequestHandler(

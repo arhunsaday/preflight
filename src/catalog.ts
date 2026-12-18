@@ -1,4 +1,6 @@
-import { readdir, readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import { join, relative, basename } from "node:path";
 import { z } from "zod";
 import { ResourceSchema, type Resource, type ResourceType } from "./schema.js";
@@ -56,10 +58,29 @@ export async function searchSources(
     errors,
   };
 }
+const CACHE_TTL_MS = 60 * 60 * 1000;
+/** GET JSON; unauthenticated responses are cached for an hour (the MCP registry is rate limited). */
 export async function fetchJson(
   url: string,
   headers: Record<string, string> = {},
 ) {
+  const cacheable = !Object.keys(headers).some(
+    (h) => h.toLowerCase() === "authorization",
+  );
+  const cache = join(
+    homedir(),
+    ".preflight",
+    "cache",
+    `${createHash("sha256").update(url).digest("hex")}.json`,
+  );
+  if (cacheable) {
+    try {
+      if (Date.now() - (await stat(cache)).mtimeMs < CACHE_TTL_MS)
+        return JSON.parse(await readFile(cache, "utf8")) as unknown;
+    } catch {
+      /* Missing or unreadable cache: fetch. */
+    }
+  }
   const response = await fetch(url, {
     headers,
     signal: timeoutSignal(15000),
@@ -67,8 +88,13 @@ export async function fetchJson(
   if (!response.ok)
     throw new Error(`${new URL(url).hostname}: HTTP ${response.status}`);
   const text = await response.text();
-  if (text.length > 8_000_000) throw new Error("Source response too large");
-  return JSON.parse(text) as unknown;
+  if (text.length > 20_000_000) throw new Error("Source response too large");
+  const json = JSON.parse(text) as unknown;
+  if (cacheable)
+    await mkdir(join(cache, ".."), { recursive: true })
+      .then(() => writeFile(cache, text))
+      .catch(() => undefined);
+  return json;
 }
 export async function skillAssets(
   root: string,
@@ -261,6 +287,168 @@ export const skillsSource: CatalogSource = {
         config: { skillsId: skill.id },
       };
     });
+  },
+};
+const KnownMarketplaces = z.record(
+  z.string(),
+  z.object({
+    source: z.discriminatedUnion("source", [
+      z.object({ source: z.literal("github"), repo: z.string() }),
+      z.object({ source: z.literal("git"), url: z.string() }),
+    ]),
+    installLocation: z.string(),
+  }),
+);
+const Marketplace = z.object({
+  plugins: z.array(
+    z.object({
+      name: z.string(),
+      description: z.string().optional(),
+      category: z.string().optional(),
+      tags: z.array(z.string()).optional(),
+    }),
+  ),
+});
+/** Plugins of the Claude Code marketplaces already added on this machine. */
+export const claudeMarketplaces = (home: string): CatalogSource => ({
+  id: "claude-marketplaces",
+  async search() {
+    const base = join(home, ".claude", "plugins");
+    let known;
+    try {
+      known = KnownMarketplaces.parse(
+        JSON.parse(
+          await readFile(join(base, "known_marketplaces.json"), "utf8"),
+        ),
+      );
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === "ENOENT") return [];
+      throw e;
+    }
+    const found: unknown[] = [];
+    for (const [name, entry] of Object.entries(known)) {
+      const marketplace = Marketplace.parse(
+        JSON.parse(
+          await readFile(
+            join(entry.installLocation, ".claude-plugin", "marketplace.json"),
+            "utf8",
+          ),
+        ),
+      );
+      for (const plugin of marketplace.plugins)
+        found.push({
+          id: `plugin:${plugin.name.replace(/[^a-z0-9._-]/gi, "-")}.${name}`,
+          type: "plugin",
+          name: `${plugin.name}@${name}`,
+          description: plugin.description ?? "",
+          source:
+            entry.source.source === "github"
+              ? `https://github.com/${entry.source.repo}`
+              : entry.source.url,
+          scope: "global",
+          harnesses: ["claude-code"],
+          config: {
+            marketplace: { name, source: entry.source },
+            ...(plugin.category ? { category: plugin.category } : {}),
+          },
+          tags: [
+            ...new Set(["claude-marketplaces", name, ...(plugin.tags ?? [])]),
+          ],
+        });
+    }
+    return found;
+  },
+});
+const GeminiExtension = z.object({
+  id: z.string(),
+  url: z.string(),
+  extensionName: z.string().nullish(),
+  extensionDescription: z.string().nullish(),
+  repoDescription: z.string().nullish(),
+  hasMCP: z.boolean().optional(),
+  hasSkills: z.boolean().optional(),
+});
+/** Gemini CLI extensions gallery. Listed for discovery; Preflight has no Gemini harness. */
+export const geminiExtensions: CatalogSource = {
+  id: "gemini-extensions",
+  async search(query) {
+    const data = z
+      .array(z.unknown())
+      .parse(await fetchJson("https://geminicli.com/extensions.json"));
+    const q = query.toLowerCase();
+    const found: unknown[] = [];
+    for (const entry of data) {
+      const parsed = GeminiExtension.safeParse(entry);
+      if (!parsed.success) {
+        found.push(entry);
+        continue;
+      }
+      const e = parsed.data;
+      const name = e.extensionName ?? e.id;
+      const description = e.extensionDescription ?? e.repoDescription ?? "";
+      if (!`${e.id} ${name} ${description}`.toLowerCase().includes(q)) continue;
+      found.push({
+        id: `plugin:gemini/${e.id.replace(/^@/, "").replace(/[^a-z0-9._/-]/gi, "-")}`,
+        type: "plugin",
+        name,
+        description,
+        source: e.url,
+        scope: "global",
+        harnesses: ["claude-code"],
+        config: {},
+        tags: [
+          "gemini-extensions",
+          ...(e.hasMCP ? ["mcp"] : []),
+          ...(e.hasSkills ? ["skills"] : []),
+        ],
+      });
+      if (found.length >= 100) break;
+    }
+    return found;
+  },
+};
+/** GitHub repository search by topic; GITHUB_TOKEN raises the rate limit. */
+export const githubSearch: CatalogSource = {
+  id: "github-search",
+  async search(query) {
+    const headers: Record<string, string> = process.env.GITHUB_TOKEN
+      ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }
+      : {};
+    const topics = { "agent-skills": "skill", "claude-code-plugin": "plugin" };
+    const pages = await Promise.all(
+      Object.entries(topics).map(async ([topic, type]) => {
+        const data = z
+          .object({ items: z.array(z.unknown()) })
+          .parse(
+            await fetchJson(
+              `https://api.github.com/search/repositories?q=${encodeURIComponent(`${query} topic:${topic}`)}&per_page=50`,
+              headers,
+            ),
+          );
+        return data.items.map((item) => {
+          const repo = z
+            .object({
+              full_name: z.string(),
+              html_url: z.string(),
+              description: z.string().nullable(),
+            })
+            .safeParse(item);
+          if (!repo.success) return item;
+          return {
+            id: `${type}:github/${repo.data.full_name}`,
+            type,
+            name: repo.data.full_name,
+            description: repo.data.description ?? "",
+            source: repo.data.html_url,
+            scope: type === "plugin" ? "global" : "project",
+            harnesses: ["claude-code"],
+            config: {},
+            tags: ["github-search", topic],
+          };
+        });
+      }),
+    );
+    return pages.flat();
   },
 };
 export function githubSource(
