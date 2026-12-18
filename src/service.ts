@@ -230,7 +230,19 @@ export class PreflightService {
           const part = adapter.lockPart?.(file.path);
           if (part) parts.set(file.path, part);
         }
-        files.push(...planned);
+        // Two agents that read the same file (Codex and OpenCode both read
+        // the project AGENTS.md) may plan the same change to it.
+        files.push(
+          ...planned.filter(
+            (p) =>
+              !files.some(
+                (f) =>
+                  f.path === p.path &&
+                  f.before === p.before &&
+                  f.after === p.after,
+              ),
+          ),
+        );
       } catch (error) {
         if (/unmanaged|collision|Invalid resource/.test(String(error)))
           throw error;

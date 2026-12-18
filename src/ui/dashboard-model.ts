@@ -42,6 +42,8 @@ export const harnessLabel: Record<HarnessId, string> = {
   "claude-code": "Claude Code",
   codex: "Codex",
   cursor: "Cursor",
+  opencode: "OpenCode",
+  copilot: "Copilot CLI",
 };
 
 export interface Snapshot {

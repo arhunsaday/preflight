@@ -39,6 +39,8 @@ export function ResourceForm({
     claude: resource?.harnesses.includes("claude-code") ?? true,
     cursor: resource?.harnesses.includes("cursor") ?? false,
     codex: resource?.harnesses.includes("codex") ?? false,
+    opencode: resource?.harnesses.includes("opencode") ?? false,
+    copilot: resource?.harnesses.includes("copilot") ?? false,
   });
   const [advanced, setAdvanced] = useState(false);
   const [transport, setTransport] = useState(
@@ -126,6 +128,8 @@ export function ResourceForm({
                 ...(value.claude ? ["claude-code"] : []),
                 ...(value.cursor ? ["cursor"] : []),
                 ...(value.codex ? ["codex"] : []),
+                ...(value.opencode ? ["opencode"] : []),
+                ...(value.copilot ? ["copilot"] : []),
               ],
               content: value.content,
               config,
@@ -220,6 +224,22 @@ export function ResourceForm({
                 onChange={(e) => field("codex", e.target.checked)}
               />
               Codex
+            </label>
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={value.opencode}
+                onChange={(e) => field("opencode", e.target.checked)}
+              />
+              OpenCode
+            </label>
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={value.copilot}
+                onChange={(e) => field("copilot", e.target.checked)}
+              />
+              Copilot CLI
             </label>
           </fieldset>
           {value.type === "mcp" ? (

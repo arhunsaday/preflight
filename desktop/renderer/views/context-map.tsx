@@ -94,6 +94,8 @@ export function ContextMap({ workspace: w }: { workspace: Workspace }) {
             <option value="claude-code">Claude Code</option>
             <option value="cursor">Cursor</option>
             <option value="codex">Codex</option>
+            <option value="opencode">OpenCode</option>
+            <option value="copilot">Copilot CLI</option>
           </NativeSelect>
         </label>
         <label>

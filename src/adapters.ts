@@ -19,6 +19,8 @@ import {
   type HarnessState,
 } from "./adapters/common.js";
 import { CodexAdapter } from "./adapters/codex.js";
+import { OpenCodeAdapter } from "./adapters/opencode.js";
+import { CopilotAdapter } from "./adapters/copilot.js";
 import { managedBlocks, setManagedBlock } from "./agents-md.js";
 import { mdPart } from "./adapters/parts.js";
 export {
@@ -632,6 +634,8 @@ export const createAdapters = (context: Context): HarnessAdapter[] => [
   new FileAdapter("claude-code", context),
   new FileAdapter("cursor", context),
   new CodexAdapter(context),
+  new OpenCodeAdapter(context),
+  new CopilotAdapter(context),
 ];
 export async function detectAll(adapters: HarnessAdapter[]) {
   return Promise.all(
