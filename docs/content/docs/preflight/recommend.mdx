@@ -1,0 +1,25 @@
+---
+title: "Recommend"
+description: "Detect the project stack and add the MCP servers and manual skills that fit it"
+---
+
+`preflight recommend` reads the project's dependency and marker files, names the stacks it finds, and proposes resources for them. It writes nothing unless you pass `--apply`.
+
+```sh
+preflight recommend                  # detected stacks and the recommended set
+preflight recommend --apply --dry-run # preview the change
+preflight recommend --apply          # add the set through the normal plan, preview and journal
+```
+
+## Detected stacks
+
+From `package.json` (React, Next.js, Vue, Angular, Svelte, NestJS, Express, React Native, TypeScript, database clients), Python requirements (FastAPI, Django, Flask), `go.mod`, `Cargo.toml`, `Package.swift`, `pom.xml` and Gradle, `Gemfile`, `composer.json`, Dockerfiles, Terraform files and Helm charts. Preflight scans the project root and two folders down, so monorepo packages count.
+
+## Recommended set
+
+- **Built-in MCP servers:** Context7 for libraries and frameworks, Playwright for web stacks, Terraform for `.tf` projects.
+- **Your sources:** skills and MCP servers in your [content sources](/docs/preflight/sources) whose tag or name matches a detected stack. Parked skills are skipped.
+
+Recommended skills are written with `disable-model-invocation: true`. They cost no listing tokens and you call them as `/name`. Resources you already have, installed or detected, are left out.
+
+The desktop app shows the same set as **Recommended for this stack** in Detected resources, with one button to add it after a preview.

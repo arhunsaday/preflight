@@ -55,6 +55,7 @@ import { runArena, type ArenaSide } from "./bench-arena.js";
 import { DEFAULT_MAX_CV, DEFAULT_MIN_RUNS } from "./bench-checklist.js";
 import { retrofit } from "./retrofit.js";
 import { skillMode, toggleResources } from "./toggle.js";
+import { recommend } from "./recommend.js";
 import { reflectCommands } from "./reflect.js";
 import { applyFiles, readText, jsonText, recover } from "./transaction.js";
 import { defaultService } from "./auth-client.js";
@@ -1014,6 +1015,22 @@ export async function execute(
       }
       result = await service().import(plan.resources, dry(), `loadout:${name}`);
     });
+  command(
+    "recommend",
+    "Detect the project stack and recommend MCP servers and manual skills; --apply adds them",
+    async (options) => {
+      const { resources, ...report } = await recommend(
+        ctx().root,
+        await catalog(),
+        [
+          ...(await service().list().catch(() => [])),
+          ...(await service().detect()).flatMap((state) => state.resources),
+        ],
+      );
+      if (!options.apply || !resources.length) return report;
+      return service().import(resources, dry(), "recommend");
+    },
+  ).option("--apply", "add the recommended resources (without it, only list)");
   command(
     "retrofit",
     "Detect the stack and generate a project contract",

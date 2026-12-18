@@ -74,6 +74,7 @@ export async function snapshot(
     usage,
     loadoutList,
     sourceList,
+    recommendation,
     benches,
     arenas,
   ] = await Promise.all([
@@ -123,6 +124,12 @@ export async function snapshot(
           errors: string[];
         },
       { sources: [], errors: [] },
+    ),
+    safe(
+      "Recommendations",
+      async () =>
+        (await execute(["recommend"], context)) as Snapshot["recommendation"],
+      null,
     ),
     safe(
       "Benchmarks",
@@ -214,6 +221,7 @@ export async function snapshot(
     instructions,
     usage,
     ...(transcripts ? {} : { transcriptsOff: true }),
+    recommendation,
     loadouts: loadoutList.loadouts,
     loadoutCatalog: {
       details: loadoutList.details ?? {},

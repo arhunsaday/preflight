@@ -59,6 +59,7 @@ import {
   switchable,
   switchState,
 } from "../components/resource-switch";
+import { StackRecommendation } from "../components/stack-recommendation";
 import { GithubInstall } from "./github-install";
 /** First free "<id>-copy", "<id>-copy-2", … so Duplicate never collides. */
 const copyId = (id: string, taken: Set<string>) => {
@@ -329,6 +330,13 @@ export function Resources({
           </Button>
         )}
       </div>
+      {mode === "detected" && w.snapshot?.recommendation && (
+        <StackRecommendation
+          recommendation={w.snapshot.recommendation}
+          disabled={!!w.busy || !w.snapshot.initialized}
+          onApply={() => perform(["recommend", "--apply"])}
+        />
+      )}
       {mode === "catalogue" && channel === "online" ? (
         <div className="discovery-sources">
           <label>

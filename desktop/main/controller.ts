@@ -95,6 +95,7 @@ export const allowedCommands = new Set([
   "loadouts",
   "source",
   "retrofit",
+  "recommend",
   "git",
   "bench",
   "validate",
@@ -137,6 +138,7 @@ function isRead(args: string[]) {
   if (args[0] === "loadouts") return ["list", "show"].includes(args[1] ?? "");
   if (args[0] === "source") return ["list", "show"].includes(args[1] ?? "");
   if (args[0] === "bench") return args[1] === "compare";
+  if (args[0] === "recommend") return !args.includes("--apply");
   // Scanning a repository writes nothing; --apply and --execute do.
   if (args[0] === "install")
     return !args.includes("--apply") && !args.includes("--execute");
