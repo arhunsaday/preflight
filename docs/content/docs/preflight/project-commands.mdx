@@ -1,0 +1,44 @@
+---
+title: "Project commands and env"
+description: "Declare install, check, lint, test and build once; check .env against .env.example"
+---
+
+Declare the commands of a project once in `preflight.config.json`. People, CI and agents then run the same thing.
+
+```json
+{
+  "commands": {
+    "install": "npm ci",
+    "check": "npm run check",
+    "test": "npm test"
+  },
+  "env": { "keys": ["DATABASE_URL"] }
+}
+```
+
+Names are `install`, `check`, `lint`, `test` and `build`; each is a shell command run from the project root.
+
+```bash
+preflight run                      # list the declared commands
+preflight run test                 # stream output; the exit code is the command's
+preflight run test --json          # { name, command, status, exitCode, durationMs }
+preflight run test --junit out.xml # also write a JUnit XML report for CI
+preflight run --detect --dry-run   # preview the commands Preflight would write
+preflight run --detect             # write them
+```
+
+With `--json`, the command's own output goes to stderr so stdout stays valid JSON.
+
+## Detection
+
+`--detect` reads `package.json` scripts (`check`, `lint`, `test`, `build`, with `npm`, `pnpm`, `yarn` or `bun` chosen by the lockfile), Makefile targets of the same names, and `pyproject.toml` (`pytest`, `ruff`, `uv` or `poetry`). Commands you already declared are kept. The change goes through the usual preview and transaction, so `--dry-run` writes nothing.
+
+It also writes a `commands` block into `AGENTS.md` (and `CLAUDE.md` when it exists) listing what to run. The text around the block is never touched.
+
+## Environment check
+
+```bash
+preflight env check
+```
+
+Compares the keys of `.env.example` and `env.keys` with `.env` and the process environment. It reports `missing` keys (exit code 1) and `extra` keys that only `.env` defines. Only key names are read out; values are never printed.

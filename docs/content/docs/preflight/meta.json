@@ -10,6 +10,7 @@
     "desktop",
     "cli",
     "sources",
+    "project-commands",
     "doctor",
     "context-map",
     "usage",
