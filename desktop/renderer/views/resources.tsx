@@ -345,6 +345,9 @@ export function Resources({
               <option value="mcp-registry">Official MCP Registry</option>
               <option value="github">GitHub repository</option>
               <option value="skills.sh">skills.sh (token required)</option>
+              <option value="gemini-extensions">Gemini extensions</option>
+              <option value="github-search">GitHub search</option>
+              <option value="claude-marketplaces">Claude marketplaces</option>
               <option value="all">All online sources + library</option>
             </NativeSelect>
           </label>
@@ -489,6 +492,7 @@ export function Resources({
                         )}{" "}
                         {r.scope === "project" ? "Project" : "Global"}
                       </span>
+                      {online && r.tags[0] && <span>{r.tags[0]}</span>}
                       <span className="row-harnesses">
                         {r.harnesses.map((h) => (
                           <HarnessBadge key={h} harness={h} compact />
