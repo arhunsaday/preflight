@@ -38,6 +38,8 @@ const NAMES: Record<HarnessId, string> = {
   "claude-code": "Claude Code",
   codex: "Codex",
   cursor: "Cursor",
+  opencode: "OpenCode",
+  copilot: "Copilot CLI",
 };
 const zero = (): StatusCounts => ({
   skills: 0,

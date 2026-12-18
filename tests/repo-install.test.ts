@@ -91,8 +91,9 @@ it("scans a repository and previews without writing", async () => {
     "skill:helper",
   ]);
   const events = report.found.mcp!.find((m) => m.id === "mcp:events")!;
-  expect(events.supports).toEqual(["claude-code", "cursor"]);
+  expect(events.supports).toEqual(["claude-code", "cursor", "copilot"]);
   expect(events.reasons.codex).toMatch(/not SSE/);
+  expect(events.reasons.opencode).toMatch(/not SSE/);
   expect(report.found.mcp!.find((m) => m.id === "mcp:local-server")).toMatchObject({
     supports: [],
     reasons: { "claude-code": expect.stringMatching(/runs \.\/server\.js/) },

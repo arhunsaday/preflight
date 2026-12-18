@@ -1,0 +1,49 @@
+---
+title: "OpenCode and Copilot CLI"
+description: "How Preflight reads and writes the OpenCode and GitHub Copilot CLI configuration"
+---
+
+Preflight manages three things for [OpenCode](https://opencode.ai) and [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli): MCP servers, skills and instructions.
+
+## OpenCode
+
+The user folder is `~/.config/opencode`, or `$XDG_CONFIG_HOME/opencode` when it is set (and `--home` is not used).
+
+| Resource | User scope | Project scope |
+| --- | --- | --- |
+| MCP servers | `mcp.servers.<name>` in `~/.config/opencode/opencode.json(c)` | `mcp.servers.<name>` in `.opencode/opencode.json(c)`, else `opencode.json(c)` at the root |
+| Skills | `~/.config/opencode/skills/<name>/SKILL.md` | `.opencode/skills/<name>/SKILL.md` |
+| Instructions | managed block in `~/.config/opencode/AGENTS.md` | managed block in `AGENTS.md` |
+| Subagents, hooks, commands, status lines, plugins, prompts | catalogued only | catalogued only |
+
+Preflight edits the file OpenCode reads: `opencode.jsonc` over `opencode.json`, and a new `opencode.jsonc` when there is neither. Comments and your other settings are kept, and the lockfile digest covers only Preflight's servers. Servers in the older layout, directly under `mcp`, are listed too.
+
+| Portable setting | OpenCode entry |
+| --- | --- |
+| `command`, `args` | `type: "local"`, `command: [command, ...args]` |
+| `env` | `environment`, with `${KEY}` written as `{env:KEY}` |
+| `url`, `headers` | `type: "remote"`, `url`, `headers` (streamable HTTP) |
+| `type: "sse"` | refused: OpenCode does not speak SSE |
+
+`preflight disable` sets the server's own `disabled: true`.
+
+The project `AGENTS.md` is the file Codex reads too. An instructions resource can target both agents; Preflight writes its block once.
+
+## Copilot CLI
+
+The user folder is `~/.copilot`, or `COPILOT_HOME` when it is set (and `--home` is not used).
+
+| Resource | User scope | Project scope |
+| --- | --- | --- |
+| MCP servers | `mcpServers` in `~/.copilot/mcp-config.json` | `mcpServers` in `.github/mcp.json` |
+| Skills | `~/.copilot/skills/<name>/SKILL.md` | `.github/skills/<name>/SKILL.md` |
+| Instructions | managed block in `~/.copilot/copilot-instructions.md` | managed block in `.github/copilot-instructions.md` |
+| Subagents, hooks, commands, status lines, plugins, prompts | catalogued only | catalogued only |
+
+Copilot also reads the project's `.mcp.json`, which Preflight writes for Claude Code; a server Preflight adds for Copilot goes to `.github/mcp.json` so the two never collide. When both files declare a server of the same name, `.mcp.json` wins.
+
+| Portable setting | Copilot entry |
+| --- | --- |
+| `command`, `args`, `env` | `type: "local"`, `command`, `args`, `env` |
+| `url`, `headers` | `type: "http"` (or `"sse"`), `url`, `headers` |
+| no `tools` | `tools: ["*"]` |

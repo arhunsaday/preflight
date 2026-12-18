@@ -1,8 +1,8 @@
 # Preflight
 
 Preflight gives you visibility on and control of your AI coding setup (Claude
-Code, Codex, Cursor): skills, MCP servers, subagents, hooks, slash commands,
-plugins, instructions and status lines, declared in a file, applied through a
+Code, Codex, Cursor, OpenCode, Copilot CLI): skills, MCP servers, subagents,
+hooks, slash commands, plugins, instructions and status lines, declared in a file, applied through a
 reversible transaction, and checked before you rely on it. It is a CLI, an Ink
 terminal interface and an Electron desktop app over the same engine.
 

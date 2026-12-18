@@ -100,19 +100,21 @@ To install a remote result, save one resource object from search output into a J
 
 CRUD applies to all ten resource types. Native adapter wiring is intentionally explicit:
 
-| Resource | Claude Code | Cursor | Codex |
-| --- | --- | --- | --- |
-| Skills and support files | `.claude/skills` | `.cursor/skills` | `~/.agents/skills`, project `.agents/skills` |
-| MCP | project `.mcp.json`; user `~/.claude.json` | `.cursor/mcp.json` | `[mcp_servers.<name>]` in `.codex/config.toml` (user `~/.codex`, project `.codex`); stdio and streamable HTTP |
-| Instructions | managed block in `~/.claude/CLAUDE.md` or project `CLAUDE.md`; text outside it is kept | project `.cursor/rules/<id>.mdc` (always applied) | managed block in `~/.codex/AGENTS.md` and project `AGENTS.md` |
-| Subagents | `.claude/agents` | catalogued only | catalogued only |
-| Hooks | `.claude/settings.json`; managed scripts in `.claude/hooks` | catalogued only | catalogued only |
-| Commands | `.claude/commands` | `.cursor/commands` | catalogued only |
-| Statusline | `.claude/settings.json`; managed script in `.claude/statusline` | catalogued only | catalogued only |
-| Plugins | `.claude/settings.json` `enabledPlugins` and, for a plugin from a source, `extraKnownMarketplaces`; `install --execute` runs `claude plugin marketplace add` then `claude plugin install` | catalogued only | catalogued only |
-| Prompts and plain tools | catalogued; tools use delegated installers | catalogued; tools use delegated installers | catalogued; Codex removed custom prompts in 0.117 and the doctor flags `~/.codex/prompts` |
+| Resource | Claude Code | Cursor | Codex | OpenCode | Copilot CLI |
+| --- | --- | --- | --- | --- | --- |
+| Skills and support files | `.claude/skills` | `.cursor/skills` | `~/.agents/skills`, project `.agents/skills` | `~/.config/opencode/skills`, project `.opencode/skills` | `~/.copilot/skills`, project `.github/skills` |
+| MCP | project `.mcp.json`; user `~/.claude.json` | `.cursor/mcp.json` | `[mcp_servers.<name>]` in `.codex/config.toml` (user `~/.codex`, project `.codex`); stdio and streamable HTTP | `mcp.servers.<name>` in `opencode.json(c)` (user `~/.config/opencode`, project root or `.opencode`); stdio and streamable HTTP | `mcpServers` in `~/.copilot/mcp-config.json`, project `.github/mcp.json`; stdio, HTTP and SSE |
+| Instructions | managed block in `~/.claude/CLAUDE.md` or project `CLAUDE.md`; text outside it is kept | project `.cursor/rules/<id>.mdc` (always applied) | managed block in `~/.codex/AGENTS.md` and project `AGENTS.md` | managed block in `~/.config/opencode/AGENTS.md` and project `AGENTS.md` | managed block in `~/.copilot/copilot-instructions.md` and `.github/copilot-instructions.md` |
+| Subagents | `.claude/agents` | catalogued only | catalogued only | catalogued only | catalogued only |
+| Hooks | `.claude/settings.json`; managed scripts in `.claude/hooks` | catalogued only | catalogued only | catalogued only | catalogued only |
+| Commands | `.claude/commands` | `.cursor/commands` | catalogued only | catalogued only | catalogued only |
+| Statusline | `.claude/settings.json`; managed script in `.claude/statusline` | catalogued only | catalogued only | catalogued only | catalogued only |
+| Plugins | `.claude/settings.json` `enabledPlugins` and, for a plugin from a source, `extraKnownMarketplaces`; `install --execute` runs `claude plugin marketplace add` then `claude plugin install` | catalogued only | catalogued only | catalogued only | catalogued only |
+| Prompts and plain tools | catalogued; tools use delegated installers | catalogued; tools use delegated installers | catalogued; Codex removed custom prompts in 0.117 and the doctor flags `~/.codex/prompts` | catalogued | catalogued |
 
 Codex's `config.toml` and `AGENTS.md`, and Claude Code's `CLAUDE.md`, are shared with the person: Preflight edits only its own `[mcp_servers.<name>]` tables and marker-delimited blocks, keeps every other byte, and its lockfile digest covers only those parts, so edits around them are not drift. `CODEX_HOME` moves the Codex home. Skills in `~/.agents/skills` are the shared store Codex reads; Claude Code and Cursor still get their own copies, not links. See [Codex](docs/content/docs/preflight/codex.mdx).
+
+OpenCode's `opencode.json(c)` and Copilot CLI's MCP files are shared the same way: Preflight edits only its own server entries (JSONC comments are kept) and digests only those. `XDG_CONFIG_HOME` moves the OpenCode folder and `COPILOT_HOME` the Copilot one. The project `AGENTS.md` is read by both Codex and OpenCode, so the same block can target both. Copilot's project servers go to `.github/mcp.json`, since `.mcp.json` is Claude Code's. See [OpenCode and Copilot CLI](docs/content/docs/preflight/opencode-copilot.mdx).
 
 Project and user scopes use the same relative harness layout. Unsupported types remain inspectable/editable in desired state and produce explicit warnings; Preflight does not claim they are active in the target harness. An unreadable adapter is reported as “unsupported today” while healthy adapters continue.
 
@@ -242,9 +244,9 @@ The separate checkout/home prevents changes leaking between tasks but is **not a
 
 `npm run check` runs ESLint, strict application type checking, Vitest integration/unit/TUI tests, and the packaged build. The SDK has an upstream optional-property declaration mismatch; vendor declarations are skipped, with a narrow documented transport cast at the integration boundary. Application code remains strict. Existing Python and shell checks continue in CI.
 
-The delivered local product includes the CLI/TUI, three adapters (Claude Code, Cursor, Codex), transactional desired-state management, a seeded catalogue and remote providers, static/connected verification, usage proposals, share Worker, loadout resolution, retrofit, Git delegation and local A/B runner. Direct MCP.Directory ingestion, hosted multi-user auth/policy/catalogue, cloud sync, workflow maturity analytics, billing and marketplace features are not implemented. Those require the evidence or service setup described in `PLAN.md`; warnings and this support matrix make current limits explicit.
+The delivered local product includes the CLI/TUI, five adapters (Claude Code, Cursor, Codex, OpenCode, Copilot CLI), transactional desired-state management, a seeded catalogue and remote providers, static/connected verification, usage proposals, share Worker, loadout resolution, retrofit, Git delegation and local A/B runner. Direct MCP.Directory ingestion, hosted multi-user auth/policy/catalogue, cloud sync, workflow maturity analytics, billing and marketplace features are not implemented. Those require the evidence or service setup described in `PLAN.md`; warnings and this support matrix make current limits explicit.
 
-Adapter/source references: [Codex configuration](https://developers.openai.com/codex/config-reference), [Codex skills](https://developers.openai.com/codex/skills), [Codex AGENTS.md](https://developers.openai.com/codex/guides/agents-md), [Claude Code MCP scopes](https://code.claude.com/docs/en/mcp), [Cursor MCP](https://prod.cursor.com/help/customization/mcp), [Cursor skills](https://prod.cursor.com/help/customization/skills), [MCP registry API](https://github.com/modelcontextprotocol/registry/blob/main/docs/reference/api/official-registry-api.md), [skills.sh API](https://www.skills.sh/docs/api).
+Adapter/source references: [Codex configuration](https://developers.openai.com/codex/config-reference), [Codex skills](https://developers.openai.com/codex/skills), [Codex AGENTS.md](https://developers.openai.com/codex/guides/agents-md), [OpenCode config](https://opencode.ai/docs/config/), [OpenCode MCP servers](https://opencode.ai/docs/mcp-servers/), [OpenCode skills](https://opencode.ai/docs/skills/), [Copilot CLI MCP servers](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers), [Copilot CLI skills](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/create-skills), [Claude Code MCP scopes](https://code.claude.com/docs/en/mcp), [Cursor MCP](https://prod.cursor.com/help/customization/mcp), [Cursor skills](https://prod.cursor.com/help/customization/skills), [MCP registry API](https://github.com/modelcontextprotocol/registry/blob/main/docs/reference/api/official-registry-api.md), [skills.sh API](https://www.skills.sh/docs/api).
 
 ## Shared global configuration and discovery
 
@@ -262,4 +264,4 @@ Resources created in the global workspace must use `scope: global`. Project reso
 
 ### Context map
 
-The desktop **Improve → Context map** shows a proportional treemap of available instructions, with category zoom, resource details, agent/scope filters and a sorted list. `preflight context [--mode potential|catalogue] [--agent claude-code|cursor|codex] [--scope global|project]` produces the same local character estimates. Unknown MCP/runtime contributions remain explicit; this does not measure a live conversation. See [context map](docs/content/docs/preflight/context-map.mdx).
+The desktop **Improve → Context map** shows a proportional treemap of available instructions, with category zoom, resource details, agent/scope filters and a sorted list. `preflight context [--mode potential|catalogue] [--agent claude-code|cursor|codex|opencode|copilot] [--scope global|project]` produces the same local character estimates. Unknown MCP/runtime contributions remain explicit; this does not measure a live conversation. See [context map](docs/content/docs/preflight/context-map.mdx).

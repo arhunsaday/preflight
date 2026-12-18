@@ -58,7 +58,9 @@ it("reports one status row per harness without reading transcripts", async () =>
   expect(status.harnesses.map((h) => h.harness).sort()).toEqual([
     "claude-code",
     "codex",
+    "copilot",
     "cursor",
+    "opencode",
   ]);
   const claude = status.harnesses.find((h) => h.harness === "claude-code")!;
   expect(claude).toMatchObject({ installed: true, name: "Claude Code" });

@@ -321,6 +321,8 @@ export function Resources({
           <option value="claude-code">Claude Code</option>
           <option value="cursor">Cursor</option>
           <option value="codex">Codex</option>
+          <option value="opencode">OpenCode</option>
+          <option value="copilot">Copilot CLI</option>
         </NativeSelect>
         {mode === "installed" && (
           <Button variant="primary" disabled={!!w.busy} onClick={newResource}>

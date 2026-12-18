@@ -18,6 +18,8 @@ import { buildCatalog } from "./catalog-build.js";
 import { skillAssets } from "./catalog.js";
 import { createAdapters, frontmatter, safeRelative } from "./adapters.js";
 import { toCodexServer } from "./adapters/codex.js";
+import { toCopilotServer } from "./adapters/copilot.js";
+import { toOpenCodeServer } from "./adapters/opencode.js";
 import { fetchCommit, resolveCommit } from "./sources.js";
 import {
   HarnessIdSchema,
@@ -329,6 +331,8 @@ const harnessName: Record<HarnessId, string> = {
   "claude-code": "Claude Code",
   codex: "Codex",
   cursor: "Cursor",
+  opencode: "OpenCode",
+  copilot: "Copilot CLI",
 };
 function unsupported(type: ResourceType, harness: HarnessId) {
   const name = harnessName[harness];
@@ -462,6 +466,10 @@ export async function installFromRepository(
       adapter.target(resource);
       if (resource.type === "mcp" && harness === "codex")
         toCodexServer(resource.config);
+      if (resource.type === "mcp" && harness === "opencode")
+        toOpenCodeServer(resource.config);
+      if (resource.type === "mcp" && harness === "copilot")
+        toCopilotServer(resource.config);
     } catch (error) {
       return String(error).replace(/^Error: (?:Invalid resource: )?/, "");
     }

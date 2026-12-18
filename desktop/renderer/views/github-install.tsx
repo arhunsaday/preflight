@@ -34,6 +34,8 @@ const agents: { id: HarnessId; label: string }[] = [
   { id: "claude-code", label: "Claude Code" },
   { id: "codex", label: "Codex" },
   { id: "cursor", label: "Cursor" },
+  { id: "opencode", label: "OpenCode" },
+  { id: "copilot", label: "Copilot CLI" },
 ];
 const isReport = (value: unknown): value is Report =>
   !!value && typeof value === "object" && "found" in value;
