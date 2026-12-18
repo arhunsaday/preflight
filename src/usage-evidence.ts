@@ -2,7 +2,7 @@ import { readdir, stat } from "node:fs/promises";
 import { createReadStream } from "node:fs";
 import { createInterface } from "node:readline";
 import { createHash } from "node:crypto";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { findingCatalog, type Finding, type UsageCounts } from "./analysis.js";
 
 /**
@@ -33,6 +33,8 @@ export interface SessionSignal {
   /** Distinct UserPromptSubmit hook outputs, and how many were seen. */
   promptHookOutputs: number;
   promptHookVariants: number;
+  /** Edits of a CLAUDE.md file during the session. */
+  instructionEdits: number;
   input: number;
   cacheRead: number;
   cacheWrite: number;
@@ -50,6 +52,8 @@ const text = (value: unknown): string =>
               "",
           )
         : "";
+const isInstructionFile = (path: unknown) =>
+  typeof path === "string" && basename(path) === "CLAUDE.md";
 const hookTag =
   /<user-prompt-submit-hook>([\s\S]*?)<\/user-prompt-submit-hook>/g;
 const commandTag = /<command-name>\/?([^<\s]+)<\/command-name>/g;
@@ -109,6 +113,7 @@ export async function collectUsageEvidence(
           prompts: 0,
           promptHookOutputs: 0,
           promptHookVariants: 0,
+          instructionEdits: 0,
           input: 0,
           cacheRead: 0,
           cacheWrite: 0,
@@ -139,6 +144,11 @@ export async function collectUsageEvidence(
       // A subagent writes into its parent's session; its model and timing
       // are not the main conversation's cache.
       const main = row.isSidechain !== true;
+      // CLAUDE.md changed by the agent, or by someone else (edited_text_file).
+      const edited = [
+        attachment?.type === "edited_text_file" ? attachment.filename : null,
+      ];
+      if (main && edited.some(isInstructionFile)) signal.instructionEdits++;
       if (row.type === "assistant") {
         const model = typeof message.model === "string" ? message.model : "";
         if (main && model && model !== "<synthetic>") {
@@ -169,6 +179,12 @@ export async function collectUsageEvidence(
           const item = block as Record<string, unknown>;
           if (item.type !== "tool_use" || typeof item.name !== "string") continue;
           const input = (item.input ?? {}) as Record<string, unknown>;
+          if (
+            main &&
+            ["Edit", "Write", "MultiEdit"].includes(item.name) &&
+            isInstructionFile(input.file_path)
+          )
+            signal.instructionEdits++;
           if (item.name === "Skill" && typeof input.skill === "string")
             count(`skill:${input.skill}`, project);
           else if (
@@ -268,6 +284,15 @@ export function cacheFindings(
       message: `${gaps} of ${prompts} prompts came more than ${gapMinutes} minutes after the previous reply, so the cached prefix had expired.${rate}`,
       explanation: findingCatalog["cache-ttl-gap"]!.explanation,
       fix: "Batch follow-up prompts, or start a new session (/clear) after a long break instead of continuing a large one.",
+    });
+  const instructions = sessions.filter((s) => s.instructionEdits > 0);
+  if (instructions.length)
+    findings.push({
+      code: "cache-instructions-edited",
+      severity: "info",
+      message: `CLAUDE.md was edited during ${instructions.length} of ${sessions.length} sessions in the last ${evidence.days} days.`,
+      explanation: findingCatalog["cache-instructions-edited"]!.explanation,
+      fix: "Edit CLAUDE.md between sessions, or start a new session after changing it.",
     });
   const variable = sessions.filter(
     (s) => s.promptHookOutputs >= 2 && s.promptHookVariants > 1,

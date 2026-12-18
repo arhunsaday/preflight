@@ -328,3 +328,75 @@ it("serves preflight usage --by and keeps skill utilisation for prune", async ()
     /30d/,
   );
 });
+
+it("counts reads before the first edit, guards, hook errors and stop blocks", async () => {
+  const { home: h, project } = await home();
+  const dir = join(h, ".claude", "projects", "p");
+  await mkdir(dir, { recursive: true });
+  const base = { sessionId: "q1", cwd: project, timestamp: iso("2026-11-03") };
+  const use = (id: string, name: string) =>
+    JSON.stringify({
+      ...base,
+      type: "assistant",
+      message: {
+        id: `m-${id}`,
+        model: "claude-sonnet-4-5",
+        usage: { input_tokens: 1, output_tokens: 1 },
+        content: [{ type: "tool_use", id, name, input: {} }],
+      },
+    });
+  const lines = [
+    use("a", "Grep"),
+    use("b", "Read"),
+    use("c", "Read"),
+    use("d", "Edit"),
+    use("e", "Read"),
+    JSON.stringify({
+      ...base,
+      type: "user",
+      message: {
+        content: [
+          {
+            type: "tool_result",
+            is_error: true,
+            content: "Permission for this action was denied by the user.",
+          },
+          {
+            type: "tool_result",
+            is_error: true,
+            content: "File does not exist.",
+          },
+        ],
+      },
+    }),
+    JSON.stringify({
+      ...base,
+      type: "system",
+      subtype: "stop_hook_summary",
+      hookErrors: ["gate: finish"],
+      failedHookErrorIndexes: [],
+      preventedContinuation: false,
+    }),
+    JSON.stringify({
+      ...base,
+      type: "system",
+      subtype: "stop_hook_summary",
+      hookErrors: ["boom"],
+      failedHookErrorIndexes: [0],
+    }),
+    JSON.stringify({
+      ...base,
+      type: "attachment",
+      attachment: { type: "hook_cancelled" },
+    }),
+  ];
+  await writeFile(join(dir, "q1.jsonl"), lines.join("\n"));
+  const report = await readUsage({ home: h, agent: "claude-code", now });
+  expect(report.quality).toEqual({
+    searchesBeforeEdit: 1,
+    readsBeforeEdit: 2,
+    hookErrors: 2,
+    guards: 1,
+    stopBlocks: 1,
+  });
+});

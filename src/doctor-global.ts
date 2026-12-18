@@ -327,6 +327,9 @@ function runHook(
   });
 }
 
+const dynamicCommand =
+  /\b(date|uuidgen|shuf)\b|\$RANDOM|\$EPOCH|\bgit\s+(status|log|diff)\b/;
+
 const audience = (event: string) =>
   event === "UserPromptSubmit"
     ? "every prompt"
@@ -362,6 +365,15 @@ export function globalFindings(
           : "Keep the output short; print only what changes, or move stable text into a skill.",
     });
   }
+  for (const hook of setup.hooks)
+    if (hook.event === "UserPromptSubmit" && dynamicCommand.test(hook.command))
+      findings.push({
+        code: "cache-prompt-hook-dynamic",
+        severity: "info",
+        message: `The UserPromptSubmit hook from ${hook.from} prints changing text (time, random or Git state): ${hook.command}`,
+        explanation: findingCatalog["cache-prompt-hook-dynamic"]!.explanation,
+        fix: "Print only when something changed, or move stable text to CLAUDE.md where it is cached.",
+      });
   const seen = new Map<string, number>();
   for (const h of setup.hooks) {
     const key = `${h.event}\0${h.matcher}\0${h.command}`;

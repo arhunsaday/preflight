@@ -311,6 +311,16 @@ export const findingCatalog: Record<
     explanation:
       "After the cache lifetime (5 minutes by default) the next prompt rewrites the whole cached prefix.",
   },
+  "cache-instructions-edited": {
+    title: "CLAUDE.md edited mid-session",
+    explanation:
+      "CLAUDE.md is part of the cached prefix. Changing it during a session rewrites the cache the next time the session reloads it.",
+  },
+  "cache-prompt-hook-dynamic": {
+    title: "UserPromptSubmit hook prints changing text",
+    explanation:
+      "A hook whose output depends on the time, a random value or the Git state adds new text to every prompt, which is never reused from the cache.",
+  },
   "cache-variable-prompt-hook": {
     title: "Variable UserPromptSubmit output",
     explanation:

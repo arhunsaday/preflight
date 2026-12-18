@@ -538,6 +538,30 @@ export function Usage({ workspace: w }: { workspace: Workspace }) {
               </small>
             </div>
           </div>
+          <div className="metrics">
+            <div>
+              <span>Reads before first edit</span>
+              <strong>{usage.quality.readsBeforeEdit.toLocaleString()}</strong>
+              <small>
+                {usage.quality.searchesBeforeEdit.toLocaleString()} searches
+              </small>
+            </div>
+            <div>
+              <span>Guards triggered</span>
+              <strong>{usage.quality.guards.toLocaleString()}</strong>
+              <small>blocked or denied tool calls</small>
+            </div>
+            <div>
+              <span>Hook errors</span>
+              <strong>{usage.quality.hookErrors.toLocaleString()}</strong>
+              <small>failed or timed out</small>
+            </div>
+            <div>
+              <span>Stop-hook blocks</span>
+              <strong>{usage.quality.stopBlocks.toLocaleString()}</strong>
+              <small>agent sent back to work</small>
+            </div>
+          </div>
           {!usage.costEstimate.complete && (
             <Notice tone="info">
               No price for {usage.costEstimate.unpricedModels.join(", ")}:{" "}
@@ -569,6 +593,12 @@ export function Usage({ workspace: w }: { workspace: Workspace }) {
                   <TableHead>Tokens</TableHead>
                   <TableHead>Cache hit</TableHead>
                   <TableHead>Cost</TableHead>
+                  <TableHead title="Reads and searches before the first edit">
+                    Read / search
+                  </TableHead>
+                  <TableHead>Guards</TableHead>
+                  <TableHead>Hook errors</TableHead>
+                  <TableHead>Stop blocks</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -587,6 +617,12 @@ export function Usage({ workspace: w }: { workspace: Workspace }) {
                     <TableCell>
                       {s.unpricedTokens ? "—" : usd(s.cost)}
                     </TableCell>
+                    <TableCell>
+                      {s.readsBeforeEdit} / {s.searchesBeforeEdit}
+                    </TableCell>
+                    <TableCell>{s.guards}</TableCell>
+                    <TableCell>{s.hookErrors}</TableCell>
+                    <TableCell>{s.stopBlocks}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

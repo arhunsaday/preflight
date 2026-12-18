@@ -811,6 +811,7 @@ export async function execute(
         window: usage.window,
         totals: usage.totals,
         cacheHitRate: usage.cacheHitRate,
+        quality: usage.quality,
         costEstimate: usage.costEstimate,
         sessions: usage.sessions,
         rows,

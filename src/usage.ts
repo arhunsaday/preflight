@@ -41,7 +41,20 @@ export interface Tokens {
   unpricedTokens: number;
   messages: number;
 }
-export interface SessionUsage extends Tokens {
+/** Quality signals of one Claude Code session (main conversation only). */
+export interface Quality {
+  /** Grep and Glob calls before the first edit (all of them if none). */
+  searchesBeforeEdit: number;
+  /** Read calls before the first edit (all of them if none). */
+  readsBeforeEdit: number;
+  /** Hooks that failed or timed out. */
+  hookErrors: number;
+  /** Tool calls blocked by a permission denial, a user rejection or a hook. */
+  guards: number;
+  /** Stop hooks that sent the agent back to work. */
+  stopBlocks: number;
+}
+export interface SessionUsage extends Tokens, Quality {
   session: string;
   agent: UsageAgent;
   project: string;
@@ -59,6 +72,8 @@ export interface UsageReport {
   totals: Tokens;
   /** cache reads / (input + cache writes + cache reads). */
   cacheHitRate: number;
+  /** Quality signals summed over the sessions in the window. */
+  quality: Quality;
   costEstimate: {
     usd: number;
     complete: boolean;
@@ -308,6 +323,27 @@ interface Mark {
   skill?: string;
 }
 
+const blankQuality = (): Quality => ({
+  searchesBeforeEdit: 0,
+  readsBeforeEdit: 0,
+  hookErrors: 0,
+  guards: 0,
+  stopBlocks: 0,
+});
+const searchTools = new Set(["Grep", "Glob"]);
+const editTools = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
+const guardResult =
+  /^(Permission for this action was denied|Permission to use .+ has been denied|The user doesn't want to proceed|<tool_use_error>Blocked:|\w+:\S+ hook error)/;
+const resultText = (content: unknown): string =>
+  typeof content === "string"
+    ? content
+    : Array.isArray(content)
+      ? content
+          .map((x) => (x as { text?: unknown })?.text)
+          .filter((x): x is string => typeof x === "string")
+          .join("\n")
+      : "";
+
 const parse = (line: string): Record<string, unknown> | null => {
   try {
     const value = JSON.parse(line) as unknown;
@@ -325,6 +361,8 @@ class Collector {
   invocations: Record<string, number> = {};
   seenTools = new Set<string>();
   sessionsWithTools = new Set<string>();
+  quality = new Map<string, Quality>();
+  edited = new Set<string>();
   lines = 0;
   invalidLines = 0;
   files = 0;
@@ -336,6 +374,12 @@ class Collector {
     this.invocations[name] = (this.invocations[name] ?? 0) + 1;
     this.sessionsWithTools.add(session);
     return true;
+  }
+  signals(session: string) {
+    return (
+      this.quality.get(session) ??
+      this.quality.set(session, blankQuality()).get(session)!
+    );
   }
   mark(session: string, mark: Mark) {
     (this.marks.get(session) ?? this.marks.set(session, []).get(session)!).push(
@@ -370,6 +414,37 @@ async function readClaude(dir: string, after: number, c: Collector) {
       const content = Array.isArray(message?.content)
         ? (message.content as unknown[])
         : [];
+      if (d.isSidechain !== true) {
+        const q = c.signals(session);
+        const attachment = d.attachment as { type?: unknown } | undefined;
+        if (d.subtype === "stop_hook_summary") {
+          const failed = Array.isArray(d.failedHookErrorIndexes)
+            ? d.failedHookErrorIndexes.length
+            : 0;
+          const errors = Array.isArray(d.hookErrors) ? d.hookErrors.length : 0;
+          q.hookErrors += failed;
+          if (d.preventedContinuation === true || errors > failed)
+            q.stopBlocks++;
+        } else if (
+          attachment?.type === "hook_non_blocking_error" ||
+          attachment?.type === "hook_cancelled"
+        )
+          q.hookErrors++;
+        else if (d.type === "user")
+          for (const block of content) {
+            const r = block as {
+              type?: unknown;
+              is_error?: unknown;
+              content?: unknown;
+            };
+            if (
+              r?.type === "tool_result" &&
+              r.is_error === true &&
+              guardResult.test(resultText(r.content))
+            )
+              q.guards++;
+          }
+      }
       for (const block of content) {
         const b = block as {
           type?: unknown;
@@ -378,6 +453,12 @@ async function readClaude(dir: string, after: number, c: Collector) {
           input?: { skill?: unknown };
         };
         if (b?.type !== "tool_use" || typeof b.name !== "string") continue;
+        if (d.isSidechain !== true && !c.edited.has(session)) {
+          if (editTools.has(b.name)) c.edited.add(session);
+          else if (searchTools.has(b.name))
+            c.signals(session).searchesBeforeEdit++;
+          else if (b.name === "Read") c.signals(session).readsBeforeEdit++;
+        }
         const skill =
           b.name === "Skill" && typeof b.input?.skill === "string"
             ? b.input.skill
@@ -598,7 +679,9 @@ export async function readUsage(
   const agents = new Map<string, Tokens>();
   const sessions = new Map<
     string,
-    Omit<SessionUsage, "cacheHitRate"> & { models: Map<string, number> }
+    Omit<SessionUsage, "cacheHitRate" | keyof Quality> & {
+      models: Map<string, number>;
+    }
   >();
   const unpriced = new Set<string>();
   const kept: Row[] = [];
@@ -677,12 +760,22 @@ export async function readUsage(
         );
     }
   }
+  const quality = blankQuality();
   const sessionRows: SessionUsage[] = [...sessions.values()]
-    .map(({ models: used, ...s }) => ({
-      ...s,
-      model: [...used].sort((a, b) => b[1] - a[1])[0]?.[0] ?? s.model,
-      cacheHitRate: hitRate(s),
-    }))
+    .map(({ models: used, ...s }) => {
+      const q =
+        s.agent === "claude-code" ? c.quality.get(s.session) : undefined;
+      if (q)
+        for (const key of Object.keys(quality) as (keyof Quality)[])
+          quality[key] += q[key];
+      return {
+        ...blankQuality(),
+        ...q,
+        ...s,
+        model: [...used].sort((a, b) => b[1] - a[1])[0]?.[0] ?? s.model,
+        cacheHitRate: hitRate(s),
+      };
+    })
     .sort((a, b) => b.tokens - a.tokens);
   const sessionIds = new Set([...sessions.values()].map((s) => s.session));
   for (const id of c.sessionsWithTools) sessionIds.add(id);
@@ -690,6 +783,7 @@ export async function readUsage(
     window: { since, until },
     totals,
     cacheHitRate: hitRate(totals),
+    quality,
     costEstimate: {
       usd: totals.cost,
       complete: unpriced.size === 0,
