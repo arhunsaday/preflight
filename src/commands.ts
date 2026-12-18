@@ -31,6 +31,9 @@ import {
   mcpRegistry,
   skillsSource,
   githubSource,
+  githubSearch,
+  claudeMarketplaces,
+  geminiExtensions,
   inspectRemote,
 } from "./catalog.js";
 import {
@@ -486,6 +489,9 @@ export async function execute(
           "mcp-registry",
           "skills.sh",
           "github",
+          "claude-marketplaces",
+          "gemini-extensions",
+          "github-search",
         ])
         .parse(options.source ?? "all");
       const configured =
@@ -496,7 +502,17 @@ export async function execute(
         id: c.source,
         search: async () => c.resources,
       }));
-      if (options.online || ["mcp-registry", "skills.sh"].includes(selected)) {
+      if (["all", "claude-marketplaces"].includes(selected))
+        sources.push(claudeMarketplaces(ctx().home));
+      if (
+        options.online ||
+        [
+          "mcp-registry",
+          "skills.sh",
+          "gemini-extensions",
+          "github-search",
+        ].includes(selected)
+      ) {
         if (
           ["all", "mcp-registry"].includes(selected) &&
           options.type !== "skill"
@@ -504,6 +520,13 @@ export async function execute(
           sources.push(mcpRegistry);
         if (["all", "skills.sh"].includes(selected) && options.type !== "mcp")
           sources.push(skillsSource);
+        if (
+          ["all", "gemini-extensions"].includes(selected) &&
+          !["mcp", "skill"].includes(options.type)
+        )
+          sources.push(geminiExtensions);
+        if (["all", "github-search"].includes(selected) && options.type !== "mcp")
+          sources.push(githubSearch);
       }
       if (selected === "github" && !options.github)
         throw new Error("Specify --github owner/repo for GitHub search");
@@ -533,7 +556,7 @@ export async function execute(
   search
     .option(
       "--source <source>",
-      "all, sources (configured content sources), mcp-registry, skills.sh or github",
+      "all, sources (configured content sources), mcp-registry, skills.sh, claude-marketplaces, gemini-extensions, github-search or github",
     )
     .option("--online")
     .option("--github <owner/repo>")
