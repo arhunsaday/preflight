@@ -1,14 +1,5 @@
-import {
-  ArrowUpRight,
-  FolderOpen,
-  TriangleAlert,
-  Info,
-  CheckCircle2,
-  X,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { ArrowUpRight, TriangleAlert, Info } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
-import type { Toast } from "../workspace";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "./ui/alert";
 import { Badge as BadgeBase } from "./ui/badge";
@@ -25,13 +16,6 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
-import {
-  Empty as EmptyBase,
-  EmptyContent,
-  EmptyDescription,
-  EmptyMedia,
-  EmptyTitle,
-} from "./ui/empty";
 import { Spinner } from "./ui/spinner";
 
 // The app's primitives, built on shadcn/ui (components/ui). Views keep these
@@ -79,28 +63,6 @@ export function Badge({
     </BadgeBase>
   );
 }
-export function Empty({
-  title,
-  description,
-  action,
-  icon: Icon = FolderOpen,
-}: {
-  title: string;
-  description: string;
-  action?: ReactNode;
-  icon?: LucideIcon;
-}) {
-  return (
-    <EmptyBase className="empty">
-      <EmptyMedia>
-        <Icon />
-      </EmptyMedia>
-      <EmptyTitle>{title}</EmptyTitle>
-      <EmptyDescription>{description}</EmptyDescription>
-      {action && <EmptyContent>{action}</EmptyContent>}
-    </EmptyBase>
-  );
-}
 export function Dialog({
   open,
   onClose,
@@ -113,7 +75,7 @@ export function Dialog({
   open: boolean;
   onClose: () => void;
   title: string;
-  description: string;
+  description?: string;
   children: ReactNode;
   wide?: boolean;
   className?: string;
@@ -126,6 +88,7 @@ export function Dialog({
       }}
     >
       <DialogContent
+        {...(description ? {} : { "aria-describedby": undefined })}
         className={cn(
           "dialog flex max-h-[calc(100vh-64px)] flex-col gap-0 overflow-hidden p-0",
           wide ? "sm:max-w-[820px]" : "sm:max-w-[540px]",
@@ -134,7 +97,7 @@ export function Dialog({
       >
         <DialogHeader className="dialog-heading px-[22px] pt-5 pr-14 pb-1.5">
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
+          {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
         {children}
       </DialogContent>
@@ -242,35 +205,5 @@ export function Menu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">{children}</DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-export function Toasts({
-  toasts,
-  dismiss,
-}: {
-  toasts: Toast[];
-  dismiss: (id: number) => void;
-}) {
-  return (
-    <div className="toast-region" role="status" aria-live="polite">
-      {toasts.map((toast) => (
-        <div
-          className="toast pointer-events-auto flex w-[340px] animate-in fade-in-0 slide-in-from-bottom-1.5 items-center gap-2.5 rounded-lg border bg-popover py-2.5 pr-2.5 pl-3 text-[13px] font-medium shadow-md"
-          key={toast.id}
-        >
-          <CheckCircle2 className="size-[17px] text-success" />
-          <span className="flex-1">{toast.text}</span>
-          <ButtonBase
-            variant="ghost"
-            size="icon-sm"
-            className="size-6"
-            aria-label="Dismiss notification"
-            onClick={() => dismiss(toast.id)}
-          >
-            <X className="size-3.5" />
-          </ButtonBase>
-        </div>
-      ))}
-    </div>
   );
 }

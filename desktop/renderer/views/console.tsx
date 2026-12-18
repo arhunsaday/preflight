@@ -27,7 +27,7 @@ export function Console({ workspace: w }: { workspace: Workspace }) {
     try {
       args = tokenize(text);
     } catch (e) {
-      w.setError(e instanceof Error ? e.message : String(e));
+      w.notify(e instanceof Error ? e.message : String(e), "error");
       return;
     }
     // Writes open the review dialog; read-only output lands in the history.

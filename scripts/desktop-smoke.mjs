@@ -244,6 +244,10 @@ try {
     })),
     { node: "undefined", process: "undefined" },
   );
+  // First launch opens the welcome steps; agents are detected right away.
+  await page.getByRole("heading", { name: "Get started", exact: true }).waitFor();
+  await page.locator(".welcome-agents").waitFor();
+  await page.screenshot({ path: join(temporary, "welcome.png") });
   await page.getByRole("button", { name: "Initialize project" }).click();
   await page.getByRole("heading", { name: "Review changes" }).waitFor();
   await assert.rejects(readFile(join(project, "preflight.config.json")));
@@ -462,7 +466,10 @@ try {
     .click();
   await page.getByRole("heading", { name: "Operation result" }).waitFor();
   const publication = JSON.parse(
-    (await page.locator(".dialog .code").textContent()) ?? "",
+    (await page
+      .getByRole("dialog", { name: "Operation result" })
+      .locator(".code")
+      .textContent()) ?? "",
   );
   assert.equal(publication.code.length, 16);
   assert.equal(shareCount(), 1);
@@ -720,6 +727,17 @@ try {
   await page.screenshot({ path: join(temporary, "usage.png") });
   const transcripts = page.getByRole("checkbox", {
     name: /Read conversation transcripts/,
+  });
+  // The Reflect panel loads its lessons outside the busy state and holds the
+  // engine meanwhile; wait until the engine is free before toggling.
+  await page.evaluate(async () => {
+    for (let i = 0; i < 100; i++) {
+      try {
+        return await window.preflight.prepare(["reflect", "lessons"]);
+      } catch {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+    }
   });
   // The toggle saves the setting before it re-renders, so click and wait for
   // the result instead of asserting the state right after the click.

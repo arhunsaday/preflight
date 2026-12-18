@@ -1,5 +1,5 @@
-import { readFile, readdir } from "node:fs/promises";
-import { join } from "node:path";
+import { access, constants, readFile, readdir } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import { execute, catalogResources } from "../src/commands.js";
 import { PreflightService } from "../src/service.js";
 import { PreflightLockSchema } from "../src/schema.js";
@@ -9,6 +9,49 @@ import { BenchRun } from "../src/bench.js";
 import { ArenaReport } from "../src/bench-arena.js";
 import type { Context } from "../src/adapters.js";
 import type { Snapshot } from "./protocol.js";
+/** The checked-out branch, or null outside a repository or when detached. */
+async function gitBranch(root: string) {
+  let dir = join(root, ".git");
+  try {
+    const pointer = /^gitdir: (.+)$/m.exec(await readFile(dir, "utf8"));
+    if (pointer) dir = resolve(root, pointer[1]!.trim());
+  } catch {
+    /* .git is a directory, or absent */
+  }
+  try {
+    const head = await readFile(join(dir, "HEAD"), "utf8");
+    return /^ref: refs\/heads\/(.+)$/m.exec(head)?.[1]?.trim() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Claude Code's default permission mode: local, then project, then user. */
+async function permissionMode(context: Context) {
+  const files = [
+    ...(context.globalOnly
+      ? []
+      : [
+          join(context.root, ".claude", "settings.local.json"),
+          join(context.root, ".claude", "settings.json"),
+        ]),
+    join(context.home, ".claude", "settings.json"),
+  ];
+  for (const file of files) {
+    try {
+      const mode = (
+        JSON.parse(await readFile(file, "utf8")) as {
+          permissions?: { defaultMode?: unknown };
+        }
+      ).permissions?.defaultMode;
+      if (typeof mode === "string") return mode;
+    } catch {
+      /* missing or unreadable settings say nothing about the mode */
+    }
+  }
+  return null;
+}
+
 export async function snapshot(
   context: Context,
   options: { transcripts?: boolean } = {},
@@ -187,9 +230,20 @@ export async function snapshot(
       [],
     ),
   ]);
+  const [branch, writable, mode] = await Promise.all([
+    context.globalOnly ? null : gitBranch(context.root),
+    access(context.globalOnly ? context.home : context.root, constants.W_OK).then(
+      () => true,
+      () => false,
+    ),
+    permissionMode(context),
+  ]);
   return {
     root: context.root,
     home: context.home,
+    branch,
+    writable,
+    permissionMode: mode,
     initialized,
     config,
     lock,
