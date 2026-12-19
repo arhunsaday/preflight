@@ -16,6 +16,8 @@ and the desktop application share one version.
 - Desktop: findings with a fix command show a **Review fix** button that opens it in the review dialog.
 - `preflight apply --profile frugal`: Sonnet as the default model, cheaper models for subagents that pin none, unused MCP servers off, with the projected monthly saving priced from your own usage. One reversible transaction; `--dry-run` previews it.
 - Benchmarks fill tokens, cost and model from the transcripts in each task's isolated home, and report successes per dollar and cost per success in `bench run`, `bench compare` and the arena.
+- `reflect` prices sessions: the 10 costliest sessions with their likely reason (context size at the 90th percentile, no `/clear` or `/compact`, subagent share of cost, idle gaps that broke the prompt cache), the share of spend they took, and lesson drafts with thresholds taken from your own sessions. Shown in the text output and in the desktop Reflect view.
+- Desktop: budget gauge. This month's spend against the plan shows in the status bar and, on macOS, in the menu bar, with a notification at 80% and at 100% of the plan once for each period.
 
 ### Fixed
 

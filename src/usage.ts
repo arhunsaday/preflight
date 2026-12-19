@@ -17,8 +17,14 @@ import { zstdDecompressSync } from "node:zlib";
 import prices from "./data/prices.json" with { type: "json" };
 import type { Resource } from "./schema.js";
 import {
+  sessionShape,
+  type RequestPoint,
+  type SessionShape,
+} from "./session-shape.js";
+import {
   guardResult,
   readTranscript,
+  transcriptText,
   transcriptCacheDir,
 } from "./transcript-cache.js";
 
@@ -66,6 +72,8 @@ export interface SessionUsage extends Tokens, Quality {
   first: string;
   last: string;
   cacheHitRate: number;
+  /** What the requests of a Claude Code session looked like; absent for Codex. */
+  shape?: SessionShape;
 }
 export interface SkillUsage extends Tokens {
   skill: string;
@@ -349,6 +357,8 @@ interface Row {
   /** The usage as reported, to price it again under another model. */
   raw: RawUsage;
   s: Tokens;
+  /** Sent by a subagent. */
+  side: boolean;
 }
 interface Mark {
   t: number;
@@ -393,6 +403,7 @@ class Collector {
   seenTools = new Set<string>();
   sessionsWithTools = new Set<string>();
   quality = new Map<string, Quality>();
+  clears = new Map<string, { clears: number; compacts: number }>();
   edited = new Set<string>();
   lines = 0;
   invalidLines = 0;
@@ -410,6 +421,12 @@ class Collector {
     return (
       this.quality.get(session) ??
       this.quality.set(session, blankQuality()).get(session)!
+    );
+  }
+  commands(session: string) {
+    return (
+      this.clears.get(session) ??
+      this.clears.set(session, { clears: 0, compacts: 0 }).get(session)!
     );
   }
   mark(session: string, mark: Mark) {
@@ -473,6 +490,15 @@ async function readClaude(
               q.guards++;
           }
       }
+      if (d.subtype === "compact_boundary") c.commands(session).compacts++;
+      else if (
+        d.type === "user" &&
+        !d.isSidechain &&
+        /<command-name>\/clear<\/command-name>/.test(
+          transcriptText(message?.content),
+        )
+      )
+        c.commands(session).clears++;
       for (const block of content) {
         const b = block as {
           type?: unknown;
@@ -524,6 +550,7 @@ async function readClaude(
         model,
         raw: message.usage,
         s: priceUsage(message.usage, model),
+        side: d.isSidechain === true,
       };
       const key =
         typeof message.id === "string" && typeof d.requestId === "string"
@@ -640,6 +667,7 @@ async function readCodex(home: string, after: number, c: Collector) {
           model,
           raw,
           s: priceUsage(raw, model),
+          side: false,
         });
       }
     }
@@ -706,12 +734,7 @@ export async function readUsage(
     sources.push({
       agent: "claude-code",
       directory,
-      files: await readClaude(
-        directory,
-        after,
-        c,
-        transcriptCacheDir(home),
-      ),
+      files: await readClaude(directory, after, c, transcriptCacheDir(home)),
     });
   }
   if (agent !== "claude-code") {
@@ -840,6 +863,7 @@ export async function readUsage(
         );
     }
   }
+  const claudeRows = bySession;
   const quality = blankQuality();
   const sessionRows: SessionUsage[] = [...sessions.values()]
     .map(({ models: used, ...s }) => {
@@ -854,6 +878,21 @@ export async function readUsage(
         ...s,
         model: [...used].sort((a, b) => b[1] - a[1])[0]?.[0] ?? s.model,
         cacheHitRate: hitRate(s),
+        ...(s.agent === "claude-code" && claudeRows.has(s.session)
+          ? {
+              shape: sessionShape(
+                claudeRows.get(s.session)!.map((r): RequestPoint => ({
+                  t: r.t,
+                  context: r.s.input + r.s.cacheWrite + r.s.cacheRead,
+                  cacheWrite: r.s.cacheWrite,
+                  cacheRead: r.s.cacheRead,
+                  cost: r.s.cost,
+                  side: r.side,
+                })),
+                c.clears.get(s.session) ?? { clears: 0, compacts: 0 },
+              ),
+            }
+          : {}),
       };
     })
     .sort((a, b) => b.tokens - a.tokens);

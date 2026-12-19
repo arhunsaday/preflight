@@ -36,6 +36,15 @@ const api: DesktopApi = {
       ipcRenderer.removeListener("preflight:update", handler);
     };
   },
+  budget: () => ipcRenderer.invoke("preflight:budget"),
+  onBudget: (listener) => {
+    const handler = (_event: unknown, gauge: unknown) =>
+      listener(gauge && typeof gauge === "object" ? (gauge as never) : null);
+    ipcRenderer.on("preflight:budget", handler);
+    return () => {
+      ipcRenderer.removeListener("preflight:budget", handler);
+    };
+  },
   onCommand: (listener) => {
     const handler = (_event: unknown, command: unknown) => {
       if (typeof command === "string")
