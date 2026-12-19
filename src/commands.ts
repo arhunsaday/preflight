@@ -67,6 +67,7 @@ import { runBench, compareRuns, BenchRun } from "./bench.js";
 import { runArena, type ArenaSide } from "./bench-arena.js";
 import { DEFAULT_MAX_CV, DEFAULT_MIN_RUNS } from "./bench-checklist.js";
 import { retrofit } from "./retrofit.js";
+import { frugal } from "./frugal.js";
 import { skillMode, toggleResources } from "./toggle.js";
 import { recommend } from "./recommend.js";
 import { reflectCommands } from "./reflect.js";
@@ -1083,9 +1084,14 @@ async function dispatch(
     .option("--out <path>")
     .option("--service <url>");
   command(
-    "apply <file-or-code>",
-    "Preview or apply a share through the policy and audit pipeline",
+    "apply [file-or-code]",
+    "Preview or apply a share through the policy and audit pipeline, or a built-in --profile (frugal) to Claude Code's settings, agents and MCP servers",
     async (value, options) => {
+      if (options.profile) {
+        if (value) throw new Error("Use a share or --profile, not both");
+        return frugal(ctx(), { dryRun: dry() });
+      }
+      if (!value) throw new Error("Name a share file or code, or use --profile");
       let sharedUrl: URL | undefined;
       if (/^https?:\/\//i.test(value)) {
         sharedUrl = new URL(value);
@@ -1106,7 +1112,14 @@ async function dispatch(
       previewShare(payload, await service().list());
       return service().import(payload.resources, dry(), value);
     },
-  ).option("--service <url>");
+  )
+    .option("--service <url>")
+    .addOption(
+      new Option(
+        "--profile <name>",
+        "apply a built-in profile instead of a share",
+      ).choices(["frugal"]),
+    );
   command("revoke <code>", "Revoke a hosted share", async (code, options) => {
     if (!isShareCode(code)) throw new Error("Invalid code");
     const url = `${serviceUrl(shareBase(options.service))}/api/shares/${code.toLowerCase()}`;

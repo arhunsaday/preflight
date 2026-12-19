@@ -75,6 +75,18 @@ preflight usage --what-if claude-opus=claude-sonnet-5-5 --keep-project ~/repos/s
 
 Each message is priced again from its own token categories, so cache-write tiers, long-prompt tiers and fast mode stay right. The result adds `whatIf` with `actualUsd`, `whatIfUsd`, `savedUsd`, `savedShare` and a row per model. It is a list-price estimate that assumes the same token counts: another model would not produce identical tokens. An unknown `<to>` is an error, and models without a price are left as they are.
 
+## Frugal profile
+
+`preflight apply --profile frugal` cuts the bill in one reversible transaction (undo it with `preflight rollback`):
+
+- the default model in `~/.claude/settings.json` becomes `sonnet`, when it is unset or Opus-class;
+- subagents without a pinned `model:` get one: `haiku` for search and lookup agents, `sonnet` for the rest;
+- MCP servers not called in the last 30 days of transcripts are switched off, as `preflight disable` does. Without transcripts, none is touched.
+
+Auto-compaction is not set: Preflight does not write settings keys it cannot verify.
+
+`--dry-run` shows the files it would change and the projected saving: your last 30 days of Claude Code usage with Opus-class models repriced as Sonnet 5.5 at list price (the same calculation as `--what-if`), as a monthly figure.
+
 ## Pruning
 
 `preflight prune` uses the same reader for Claude Code skill calls and proposes installed skills that were never called. It never deletes anything. No transcripts means unknown usage, and prune proposes nothing.

@@ -460,7 +460,7 @@ export function skillCount(
 
 /** Opus, Fable and Mythos models, by alias (`opus`) or id (`claude-opus-5`). */
 export const opusClass = (model: string) => /opus|fable|mythos/i.test(model);
-const searchAgent = /explor|search|scout|find|lookup|look up|research|grep|locat/i;
+export const searchAgent = /explor|search|scout|find|lookup|look up|research|grep|locat/i;
 /** Custom subagents without a pinned model, plus the built-in advice. */
 export function agentModels(resources: Resource[]): Finding[] {
   const agents = resources.filter((r) => r.type === "subagent" && r.enabled);

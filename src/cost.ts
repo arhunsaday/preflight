@@ -45,7 +45,7 @@ export const formatUsd = (usd: number) =>
 export const monthlyCost = (basis: CostBasis, tokens: number) =>
   cents(tokens * basis.requestsPerMonth * basis.cacheReadPerToken);
 
-const SONNET = "claude-sonnet-5-5";
+export const SONNET = "claude-sonnet-5-5";
 /**
  * What the observed Opus-class spend would have saved if it had run on Sonnet
  * 5.5 at list price. Models without a price are left out.
