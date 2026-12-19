@@ -14,6 +14,8 @@ and the desktop application share one version.
 - Doctor: `mcp-command-missing` reports an enabled MCP server whose command is not on `PATH` and not a file, with the disable command as its fix.
 - Doctor: `doctor --connect` measures the tool definitions of an unused MCP server it connects to and adds tokens and `usdPerMonth` to its `unused-context` finding.
 - Desktop: findings with a fix command show a **Review fix** button that opens it in the review dialog.
+- `preflight apply --profile frugal`: Sonnet as the default model, cheaper models for subagents that pin none, unused MCP servers off, with the projected monthly saving priced from your own usage. One reversible transaction; `--dry-run` previews it.
+- Benchmarks fill tokens, cost and model from the transcripts in each task's isolated home, and report successes per dollar and cost per success in `bench run`, `bench compare` and the arena.
 
 ### Fixed
 

@@ -375,14 +375,13 @@ export const record = (v: unknown): Record<string, unknown> =>
     : {};
 
 /**
- * `preflight disable|enable <resource...>`: preview or apply the change.
- * A reference is a resource id, `type:name` or a name.
+ * The file changes that switch the named resources off or on. A reference is
+ * a resource id, `type:name` or a name.
  */
-export async function toggleResources(
+export async function planToggle(
   context: Context,
   refs: string[],
   on: boolean,
-  dryRun: boolean,
 ) {
   if (!refs.length) throw new Error("Name at least one resource");
   const files = new Map<string, FileChange>();
@@ -631,7 +630,19 @@ export async function toggleResources(
     ];
     file.after = next.length ? jsonText(next) : null;
   }
-  const result = await applyFiles(context.root, [...files.values()], {
+  return { files: [...files.values()], items, on };
+}
+
+/** `preflight disable|enable <resource...>`: preview or apply the change. */
+export async function toggleResources(
+  context: Context,
+  refs: string[],
+  on: boolean,
+  dryRun: boolean,
+) {
+  const plan = await planToggle(context, refs, on);
+  const { items } = plan;
+  const result = await applyFiles(context.root, plan.files, {
     actor: process.env.USER ?? "local",
     source: on ? "enable" : "disable",
     dryRun,

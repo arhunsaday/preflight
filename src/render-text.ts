@@ -307,6 +307,68 @@ const renderers: Record<string, (v: any) => string | undefined> = {
       String(what.note),
     ].join("\n");
   },
+  apply: (v: Row) => {
+    if (v.profile !== "frugal") return undefined;
+    const model = v.model as { from: string | null; to: string } | null;
+    const agents = v.subagents as Row[];
+    const mcp = v.mcpDisabled as string[];
+    const saving = v.projectedSaving as Row;
+    const files = v.files as Row[];
+    return [
+      `${v.dryRun ? "Would apply" : "Applied"} the frugal profile`,
+      model
+        ? `default model: ${model.from ?? "(unset)"} -> ${model.to}`
+        : "default model: already economical",
+      ...agents.map(
+        (a) =>
+          `subagent ${a.name}: model ${a.model} (${tilde(String(a.path))})`,
+      ),
+      ...mcp.map((m) => `MCP server off: ${m}`),
+      `projected saving: ${usd(saving.usdPerMonth)} a month (${usd(saving.actualUsd)} -> ${usd(saving.whatIfUsd)} over ${saving.windowDays} days)`,
+      String(saving.basis),
+      ...(files.length
+        ? ["", "files:", ...files.map((f) => `  ${tilde(String(f.path))}`)]
+        : ["Nothing to change."]),
+      ...((v.notes as string[]) ?? []),
+      ...(v.next ? ["", String(v.next)] : []),
+    ].join("\n");
+  },
+  "bench compare": (v: Row) => {
+    if (!isObject(v.left) || !isObject(v.right)) return undefined;
+    const money = (n: unknown) => (n === null ? "-" : usd(n));
+    const perUsd = (n: unknown) => (n === null ? "-" : Number(n).toFixed(2));
+    return table(
+      ["", "pass rate", "tokens", "cost", "successes per $", "$ per success"],
+      [v.left, v.right].map((m, i) => [
+        i ? "right" : "left",
+        `${Math.round(Number(m.passRate) * 100)}%`,
+        m.tokens,
+        money(m.costUsd),
+        perUsd(m.successPerUsd),
+        money(m.costPerSuccessUsd),
+      ]),
+      [1, 2, 3, 4, 5],
+    );
+  },
+  "bench arena": (v: Row) => {
+    if (!isObject(v.left) || !isObject(v.right)) return undefined;
+    const money = (n: unknown) => (n === null ? "-" : usd(n));
+    const perUsd = (n: unknown) => (n === null ? "-" : Number(n).toFixed(2));
+    return [
+      String(v.verdict),
+      table(
+        ["", "success", "median cost", "successes per $", "$ per success"],
+        [v.left, v.right].map((s) => [
+          s.label,
+          `${Math.round(Number(s.successRate) * 100)}%`,
+          money((s.costUsd as Row | null)?.median ?? null),
+          perUsd(s.successPerUsd),
+          money(s.costPerSuccessUsd),
+        ]),
+        [1, 2, 3, 4],
+      ),
+    ].join("\n");
+  },
   budget: (v: Row) => {
     const period = v.period as Row | undefined;
     if (!period) return undefined;
