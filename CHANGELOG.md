@@ -7,6 +7,8 @@ and the desktop application share one version.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-19
+
 ### Changed
 
 - Desktop: duotone icons (Solar, Bold Duotone) replace the line icons in the navigation, the resource types and the views.
@@ -58,5 +60,6 @@ and the desktop application share one version.
 - One-tag releases: `npm run release -- <patch|minor|major|X.Y.Z> --apply` and `.github/workflows/release.yml` (npm provenance through trusted publishing, GitHub Release, notarized macOS builds when the signing secrets are set).
 - Install from any repository: `preflight install owner/repo` scans a GitHub repository or a local folder with no `catalog/index.json`, previews what goes to each agent (and why an agent cannot take a resource), and writes with `--select` or `--all` and `--apply`. Each resource records its repository, commit and path. In the desktop, **Discover > From GitHub** does the same.
 
-[Unreleased]: https://github.com/arhunsaday/preflight/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/arhunsaday/preflight/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/arhunsaday/preflight/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/arhunsaday/preflight/releases/tag/v0.2.0
