@@ -2,6 +2,7 @@ import { join } from "node:path";
 import type { Context } from "./adapters.js";
 import {
   agentModels,
+  expensiveAgents,
   findingCatalog,
   findingTitle,
   skillClusters,
@@ -11,6 +12,14 @@ import {
   type Finding,
   type Severity,
 } from "./analysis.js";
+import {
+  costBasis,
+  defaultModelFinding,
+  formatUsd,
+  priceFindings,
+  recoverableUsd,
+  type CostBasis,
+} from "./cost.js";
 import {
   globalFindings,
   measureHooks,
@@ -32,6 +41,7 @@ import {
   type Resource,
 } from "./schema.js";
 import { readText } from "./transaction.js";
+import { readUsage } from "./usage.js";
 import {
   cacheFindings,
   collectUsageEvidence,
@@ -64,6 +74,8 @@ export interface DoctorExtras {
     usage: { days: number; sessions: number } | null;
     hooks: number;
     measured: boolean;
+    /** Sum of the findings' `usdPerMonth`; null when none has a figure. */
+    recoverableUsdPerMonth: number | null;
   };
 }
 
@@ -130,6 +142,22 @@ export async function extendedChecks(
     } catch (error) {
       skipped.push(skip("usage", `transcripts unreadable: ${String(error)}`));
     }
+  let basis: CostBasis | null = null;
+  if (options.readTranscripts !== false)
+    try {
+      basis = costBasis(
+        await readUsage({
+          home: context.home,
+          claudeDir: directory,
+          agent: "claude-code",
+          since: `${days}d`,
+          ...(options.now ? { now: options.now } : {}),
+        }),
+        days,
+      );
+    } catch (error) {
+      skipped.push(skip("cost estimates", `usage unreadable: ${String(error)}`));
+    }
   let setup: GlobalSetup | null = null;
   try {
     setup = await readGlobalSetup(context);
@@ -173,6 +201,8 @@ export async function extendedChecks(
     ),
     ...skillCount(resources, thresholds.skillTarget),
     ...agentModels(resources),
+    ...expensiveAgents(resources),
+    ...(await defaultModelFinding(context, basis)),
   );
   const files = await readAllInstructions(context);
   findings.push(...lintFiles(files, resources, thresholds));
@@ -216,6 +246,7 @@ export async function extendedChecks(
         ),
       );
   }
+  priceFindings(findings, basis, files, thresholds);
   for (const finding of findings)
     if (!finding.explanation && findingCatalog[finding.code])
       finding.explanation = findingCatalog[finding.code]!.explanation;
@@ -235,6 +266,7 @@ export async function extendedChecks(
       usage: evidence ? { days, sessions: evidence.sessions } : null,
       hooks: setup?.hooks.length ?? 0,
       measured,
+      recoverableUsdPerMonth: recoverableUsd(findings),
     },
   };
 }
@@ -249,6 +281,7 @@ export function sortFindings(findings: Finding[]) {
   return [...findings].sort(
     (a, b) =>
       order.indexOf(a.severity) - order.indexOf(b.severity) ||
+      (b.usdPerMonth ?? -1) - (a.usdPerMonth ?? -1) ||
       (b.tokens ?? -1) - (a.tokens ?? -1),
   );
 }
@@ -262,13 +295,20 @@ export function formatDoctor(
     (s) => `${findings.filter((f) => f.severity === s).length} ${severityLabel[s].word.toLowerCase()}${findings.filter((f) => f.severity === s).length === 1 ? "" : "s"}`,
   );
   lines.push(`preflight doctor · ${counts.join(" · ")}`);
+  const recoverable = recoverableUsd(findings);
+  if (recoverable !== null)
+    lines.push(
+      `Recoverable: about ${formatUsd(recoverable)}/month (list-price estimates for ${findings.filter((f) => f.usdPerMonth !== undefined).length} findings)`,
+    );
   for (const severity of order) {
     const group = sortFindings(findings).filter((f) => f.severity === severity);
     if (!group.length) continue;
     const { icon, word } = severityLabel[severity];
     lines.push("", `${icon} ${word} (${group.length})`);
     for (const f of group) {
-      const cost = f.tokens !== undefined ? ` · ~${f.tokens} tokens/session` : "";
+      const cost =
+        (f.tokens !== undefined ? ` · ~${f.tokens} tokens/session` : "") +
+        (f.usdPerMonth !== undefined ? ` · ~${formatUsd(f.usdPerMonth)}/month` : "");
       lines.push(`  ${icon} ${word.toLowerCase()}  ${findingTitle(f.code)} [${f.code}]${cost}`);
       lines.push(`      ${f.message}`);
       if (f.fix) lines.push(`      Fix: ${f.fix}`);

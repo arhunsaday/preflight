@@ -18,6 +18,8 @@ export interface Finding {
   fix?: string;
   /** Estimated tokens per session it costs, or recovers when fixed. */
   tokens?: number;
+  /** Estimated USD per month it costs, or saves when fixed (cache-read list price). Absent when unknown. */
+  usdPerMonth?: number;
   /** The file it is about, when there is one. */
   path?: string;
 }
@@ -222,6 +224,16 @@ export const findingCatalog: Record<
     title: "Subagent without model",
     explanation:
       "Without `model:` the subagent runs on the default subagent model, usually the main session model. Search and lookups rarely need it.",
+  },
+  "agent-model-expensive": {
+    title: "Subagent pinned to a top-tier model",
+    explanation:
+      "A subagent on an Opus-class or higher model pays that model's price for every delegation. Most search and implementation work runs well on Sonnet or Haiku.",
+  },
+  "default-model-expensive": {
+    title: "Top-tier default model",
+    explanation:
+      "Every session starts on an Opus-class or higher model, which costs several times Sonnet per token. Switch with /model for the task that needs it.",
   },
   "subagent-model-advice": {
     title: "Subagent models",
@@ -441,6 +453,8 @@ export function skillCount(
   ];
 }
 
+/** Opus, Fable and Mythos models, by alias (`opus`) or id (`claude-opus-5`). */
+export const opusClass = (model: string) => /opus|fable|mythos/i.test(model);
 const searchAgent = /explor|search|scout|find|lookup|look up|research|grep|locat/i;
 /** Custom subagents without a pinned model, plus the built-in advice. */
 export function agentModels(resources: Resource[]): Finding[] {
@@ -473,6 +487,27 @@ export function agentModels(resources: Resource[]): Finding[] {
       fix: 'Ask for the model in the delegation ("use a haiku subagent to find …"), or define agents in ~/.claude/agents/*.md with `model: haiku` or `model: sonnet`.',
     });
   return findings;
+}
+
+/** Custom subagents pinned to an Opus-class or higher model. */
+export function expensiveAgents(resources: Resource[]): Finding[] {
+  const pinned = resources.filter(
+    (r) =>
+      r.type === "subagent" &&
+      r.enabled &&
+      typeof r.config.model === "string" &&
+      opusClass(r.config.model),
+  );
+  if (!pinned.length) return [];
+  return [
+    {
+      code: "agent-model-expensive",
+      severity: "warning",
+      message: `${pinned.length} subagent${pinned.length === 1 ? " is" : "s are"} pinned to an Opus-class model: ${pinned.map((r) => `${r.name} (${r.config.model})`).join(", ")}.`,
+      explanation: findingCatalog["agent-model-expensive"]!.explanation,
+      fix: "Set `model: sonnet` (or haiku for search and lookups) in their frontmatter, and keep the top model for the agents that need it.",
+    },
+  ];
 }
 
 /** `effortLevel` set to xhigh or max as the default. */

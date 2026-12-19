@@ -103,6 +103,8 @@ export const DoctorSettingsSchema = z
     manualMaxUses: z.number().int().min(0).optional(),
     /** CLAUDE.md / AGENTS.md longer than this many lines is reported. */
     instructionsMaxLines: z.number().int().min(1).optional(),
+    /** An instructions file (with its imports) above this many tokens is reported. */
+    instructionsMaxTokens: z.number().int().min(1).optional(),
     /** Jaccard similarity of skill descriptions that makes two skills overlap. */
     skillSimilarity: z.number().min(0.05).max(1).optional(),
     /** Target range for the number of model-invocable global skills. */
@@ -133,6 +135,7 @@ export const doctorDefaults = {
   unusedDays: 30,
   manualMaxUses: 1,
   instructionsMaxLines: 200,
+  instructionsMaxTokens: 5000,
   skillSimilarity: 0.5,
   skillTarget: { min: 60, max: 80 },
   maxPlugins: 15,

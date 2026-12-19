@@ -26,10 +26,12 @@ Token figures are character estimates (characters / 4), the same as the [context
 | `unused-context` | warning | A skill, subagent, MCP server or plugin is listed every session but was not used in the last N days. Shows the listing tokens it would recover. Fix: `disable-model-invocation: true`, `claude plugin disable`, `claude mcp remove`. |
 | `effort-default-high` | warning | `effortLevel` is `xhigh` or `max` in a settings file. |
 | `agent-no-model` | warning | A custom subagent has no `model:` in its frontmatter. Suggests `haiku` for search agents, `sonnet` otherwise. |
+| `agent-model-expensive` | warning | Custom subagents pinned to an Opus-class or higher model (`opus`, `fable`, `mythos`). Listed by name, without a dollar figure. |
+| `default-model-expensive` | warning | The default `"model"` in Claude Code settings (the winning file: project local, project, user local, user) is Opus-class or higher. Shows the monthly saving if the observed spend on those models had been priced as Sonnet 5.5. |
 | `subagent-model-advice` | note | Built-in subagents and how to pin a model. |
 | `mcp-global-single-project` | warning | A user-scope MCP server was called from one project only; move it to that project's `.mcp.json`. |
 | `mcp-processes` | note or warning | Number and resident memory of MCP server processes under Claude Code (`--processes`). |
-| `claude-md-long` | warning | An instructions file is longer than the line limit. |
+| `claude-md-long` | warning | An instructions file is longer than the line limit, or larger than the token limit with its imports. |
 | `claude-md-broken-import` | warning | An `@import` points to a missing file. |
 | `claude-md-duplicates-skill` | note | Instruction lines that a skill already contains. |
 | `claude-md-secret` | error | An instructions file contains what looks like a credential. |
@@ -49,6 +51,21 @@ Existing codes such as `secret`, `broad-permissions`, `mcp-unverified`, `drift` 
 
 Usage-based checks (`unused-context`, `mcp-global-single-project`, cache hygiene) read the session transcripts in `~/.claude/projects` from the window. When there are none, they are listed under **Skipped** with the reason instead of reporting anything. Cache heuristics ignore subagent lines, which share the parent session. With `--no-transcripts`, or when transcript reading is turned off in the desktop app, these checks are skipped with that reason. Only Claude Code transcripts are read, so resources that only Codex uses are never reported as unused.
 
+## Cost of each finding
+
+Some findings carry `usdPerMonth` and a phrase such as "About $12.34/month at cache-read prices". `--text` output adds a total, **Recoverable**, and sorts the findings of a severity by it.
+
+```
+usdPerMonth = alwaysLoadedTokens x requestsPerMonth x cacheReadPricePerToken
+```
+
+- `requestsPerMonth` is the number of Claude Code assistant messages in the window (`--days`, default 30), scaled to 30 days.
+- `cacheReadPricePerToken` is the cache-read list price of the models that served those messages, weighted by message count (`src/data/prices.json`).
+- `alwaysLoadedTokens` is the finding's token estimate: the listing line of an unused skill, agent or plugin (`unused-context`, `skill-manual-candidate`), or the tokens of an instructions file above `instructionsMaxTokens` (`claude-md-long`, Claude Code files only).
+- `default-model-expensive` is different: the observed Opus-class spend is priced again as Sonnet 5.5, and the difference is scaled to 30 days.
+
+Limits. These are list-price estimates from character counts, not invoices: no discounts, plans, batch pricing, long-prompt tiers or cache-write cost, and fast mode is not applied to the Sonnet side. Each figure is computed alone, so the total is not exact when findings overlap. A message on a model without a price is left out; with no usage, or only unpriced usage (Codex), the finding has no figure at all, never $0. MCP servers have no figure because their tool definitions are not measured locally, nor do pinned subagents, because transcripts do not attribute spend to an agent.
+
 ## Thresholds
 
 Every threshold can be set under `doctor` in `preflight.config.json`. The global configuration (`~/.preflight/global/preflight.config.json`) applies first, then the project's. Missing keys keep their default.
@@ -62,6 +79,7 @@ Every threshold can be set under `doctor` in `preflight.config.json`. The global
     "unusedDays": 30,
     "manualMaxUses": 1,
     "instructionsMaxLines": 200,
+    "instructionsMaxTokens": 5000,
     "skillSimilarity": 0.5,
     "skillTarget": { "min": 60, "max": 80 },
     "maxPlugins": 15,
@@ -81,6 +99,7 @@ Every threshold can be set under `doctor` in `preflight.config.json`. The global
 | `manualMaxUses` | 1 | `skill-manual-candidate`: uses in the window at or below which a skill is a candidate |
 | `unusedDays` | 30 | `unused-context`, `mcp-global-single-project`, cache checks (`--days` overrides it) |
 | `instructionsMaxLines` | 200 | `claude-md-long` |
+| `instructionsMaxTokens` | 5000 | `claude-md-long` (tokens with imports; the cost figure counts the tokens above it) |
 | `skillSimilarity` | 0.5 | `skill-cluster` (0.05 to 1) |
 | `skillTarget` | 60-80 | `skill-count`, Overview gauge |
 | `maxPlugins` / `maxMcpServers` | 15 / 10 | `plugins-many` / `mcp-many` |

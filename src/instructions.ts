@@ -169,17 +169,23 @@ export async function readAllInstructions(context: Context) {
 export function lintFiles(
   files: InstructionFile[],
   resources: Resource[],
-  limits: Pick<DoctorThresholds, "instructionsMaxLines" | "duplicateMinChars">,
+  limits: Pick<
+    DoctorThresholds,
+    "instructionsMaxLines" | "instructionsMaxTokens" | "duplicateMinChars"
+  >,
 ): Finding[] {
   const findings: Finding[] = [];
   const skills = resources.filter((r) => r.type === "skill" && r.content);
   const known = skillLines(skills, limits.duplicateMinChars);
   for (const file of files) {
-    if (file.lines > limits.instructionsMaxLines)
+    const long = file.lines > limits.instructionsMaxLines;
+    if (long || file.totalTokens > limits.instructionsMaxTokens)
       findings.push({
         code: "claude-md-long",
         severity: "warning",
-        message: `${file.path} has ${file.lines} lines; the limit is ${limits.instructionsMaxLines}.`,
+        message: long
+          ? `${file.path} has ${file.lines} lines; the limit is ${limits.instructionsMaxLines}.`
+          : `${file.path} is about ${file.totalTokens} tokens with its imports; the limit is ${limits.instructionsMaxTokens}.`,
         explanation: findingCatalog["claude-md-long"]!.explanation,
         tokens: file.totalTokens,
         path: file.path,
