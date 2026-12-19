@@ -505,15 +505,6 @@ export function App() {
             )}
           </select>
         </div>
-        <button
-          className="sidebar-search"
-          title={`Search (${shortcut(["mod", "K"])})`}
-          onClick={() => setPalette(true)}
-        >
-          <MagnifierIcon size={14} />
-          <span>Search</span>
-          <Kbd keys={["mod", "K"]} />
-        </button>
         <nav aria-label="Main navigation">
           {groups.map((group) => (
             <div className="nav-group" key={group.label}>

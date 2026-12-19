@@ -515,30 +515,6 @@ legend {
 .ws-switcher select:disabled {
   cursor: default;
 }
-.sidebar-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 10px;
-  padding: 0 4px 0 9px;
-  height: 30px;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--text-2);
-  font-size: 13px;
-  flex-shrink: 0;
-  transition:
-    background 0.12s,
-    color 0.12s;
-}
-.sidebar-search:hover {
-  background: var(--hover);
-  color: var(--text);
-}
-.sidebar-search kbd {
-  margin-left: auto;
-}
 .sidebar nav {
   flex: 1;
   min-height: 0;
@@ -3219,8 +3195,7 @@ mark {
 .rail .ws-text,
 .rail .ws-switcher > svg,
 .rail .account-chip > span:nth-child(2),
-.rail .account-chip > svg,
-.rail .sidebar-search kbd {
+.rail .account-chip > svg {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -3229,7 +3204,6 @@ mark {
   white-space: nowrap;
 }
 .rail .nav-item > span,
-.rail .sidebar-search > span,
 .rail .toolbar-search > span,
 .rail .toolbar-search .kbd-group {
   position: absolute;
@@ -3240,7 +3214,6 @@ mark {
   white-space: nowrap;
 }
 .rail .nav-item,
-.rail .sidebar-search,
 .rail .account-chip {
   justify-content: center;
   padding: 0;
@@ -3982,7 +3955,6 @@ pre.patch .hunk {
   align-items: center;
   gap: 2px;
 }
-.sidebar-search .kbd-group,
 .palette-keys {
   margin-left: auto;
 }
