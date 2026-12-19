@@ -19,6 +19,13 @@ and the desktop application share one version.
 - `reflect` prices sessions: the 10 costliest sessions with their likely reason (context size at the 90th percentile, no `/clear` or `/compact`, subagent share of cost, idle gaps that broke the prompt cache), the share of spend they took, and lesson drafts with thresholds taken from your own sessions. Shown in the text output and in the desktop Reflect view.
 - Desktop: budget gauge. This month's spend against the plan shows in the status bar and, on macOS, in the menu bar, with a notification at 80% and at 100% of the plan once for each period.
 
+### Changed
+
+- Usage, the doctor and reflect cache a slim copy of each Claude Code transcript under `~/.preflight/cache/transcripts`, read again only when the file changes: `usage --since 30d` went from 26 s to 2 s and the doctor from 52 s to 9 s on 8 GB of transcripts.
+- Desktop: the workspace opens from a quick snapshot; doctor findings that need transcripts and usage arrive in the background, and reads such as search no longer wait for another operation.
+- Desktop: Discover searches every online source by default, as you type. skills.sh joins "All sources" only when `VERCEL_OIDC_TOKEN` is set.
+- Desktop: the sync state sits left of the top-bar search at a fixed width, the sidebar search button is gone, and people and projects get generated avatars (OriginKit Avatars, MIT).
+
 ### Fixed
 
 - The icon library is a build-time dependency of the desktop app again: installing the CLI no longer downloads it.

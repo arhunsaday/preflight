@@ -93,3 +93,12 @@ The full MIT text above applies to Bridle as well.
   app (`desktop/renderer`). No icon is modified.
 
 The full MIT text above applies to the package as well.
+
+## OriginKit Avatars (@originkit/avatars)
+
+- Source: https://www.originkit.dev/docs/avatars, package `@originkit/avatars`
+- License: MIT, Copyright (c) 2026 landerdevelopers
+- Used as a dependency, no code copied: the generated avatars of people
+  (`animals` style) and projects (`glyphs` style) in the desktop app.
+
+The full MIT text above applies to the package as well.
