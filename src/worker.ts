@@ -236,7 +236,7 @@ export function createApp(deps: Dependencies = {}) {
     const clerk = fapi ? ` https://${fapi}` : "";
     c.header(
       "Content-Security-Policy",
-      `default-src 'none'; script-src 'self' 'nonce-${nonce}'${clerk} https://challenges.cloudflare.com; connect-src 'self'${clerk}; img-src 'self' https://img.clerk.com data:; style-src 'unsafe-inline'; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
+      `default-src 'none'; script-src 'self' 'nonce-${nonce}'${clerk} https://cdn.protect.clerk.com https://challenges.cloudflare.com; connect-src 'self'${clerk}; img-src 'self' https://img.clerk.com data:; style-src 'unsafe-inline'; frame-src https://challenges.cloudflare.com; worker-src 'self' blob:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
     );
     const client = c.req.query("client");
     return c.html(
