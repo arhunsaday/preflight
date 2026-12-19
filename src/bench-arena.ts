@@ -12,6 +12,7 @@ import {
 } from "./bench-checklist.js";
 import {
   BenchRun,
+  dollarMetrics,
   fullSettings,
   runTasks,
   Settings,
@@ -56,6 +57,9 @@ const SideReport = z.object({
   durationMs: Stat,
   tokens: Stat.nullable(),
   costUsd: Stat.nullable(),
+  /** Passing tasks per dollar, and dollars per passing task; null without costs. */
+  successPerUsd: z.number().nullable(),
+  costPerSuccessUsd: z.number().nullable(),
 });
 export const ArenaReport = z.object({
   name: z.string(),
@@ -113,6 +117,10 @@ function sideReport(label: string, config: PreflightConfig, run: BenchResult) {
     durationMs: stat(total(run.results, (r) => r.durationMs) ?? []),
     tokens: tokens ? stat(tokens) : null,
     costUsd: cost ? stat(cost) : null,
+    ...(({ successPerUsd, costPerSuccessUsd }) => ({
+      successPerUsd,
+      costPerSuccessUsd,
+    }))(dollarMetrics(run.results)),
   };
 }
 /** Decide a winner. Only a checklist without a failing check can name one. */

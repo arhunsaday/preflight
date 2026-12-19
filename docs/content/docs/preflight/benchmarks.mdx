@@ -22,6 +22,12 @@ preflight bench arena --task bench/tasks.json --left lean --right full --runs 5
 
 Model, effort and budget stay yours to set: `--model`, `--effort` and `--budget <usd>`. Preflight records them in the result. It passes them to each task as `PREFLIGHT_BENCH_MODEL` (and `ANTHROPIC_MODEL`), `PREFLIGHT_BENCH_EFFORT` and `PREFLIGHT_BENCH_BUDGET_USD`. A task command reads them. The agent can also write the model it used, `costUsd` and a `limiter` (`budget`, `timeout` or `turns`) in the `PREFLIGHT_METRICS` file.
 
+## Cost per dollar
+
+Each task runs with an isolated home. After the task, Preflight reads the Claude Code transcripts it left there and fills `tokens`, `costUsd` and `model` of the result, at list price. A value the agent wrote in the `PREFLIGHT_METRICS` file wins. Without a transcript, or with a model that has no price, the fields stay `null`.
+
+`bench run`, `bench compare` and the arena report per variant the total cost, `successPerUsd` (passing tasks per dollar) and `costPerSuccessUsd`. They are `null` when any task has no cost: a partial sum would flatter the variant.
+
 ## Result checklist
 
 `bench run`, `bench compare` and `bench arena` print a `checklist`. Each check is `pass`, `warn` or `fail`, with one sentence. The checks follow the pstack `benchmark-checklist` skill (MIT).

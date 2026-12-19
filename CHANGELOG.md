@@ -7,6 +7,11 @@ and the desktop application share one version.
 
 ## [Unreleased]
 
+### Added
+
+- `preflight apply --profile frugal`: Sonnet as the default model, cheaper models for subagents that pin none, unused MCP servers off, with the projected monthly saving priced from your own usage. One reversible transaction; `--dry-run` previews it.
+- Benchmarks fill tokens, cost and model from the transcripts in each task's isolated home, and report successes per dollar and cost per success in `bench run`, `bench compare` and the arena.
+
 ### Fixed
 
 - The icon library is a build-time dependency of the desktop app again: installing the CLI no longer downloads it.

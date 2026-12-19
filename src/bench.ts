@@ -13,6 +13,7 @@ import { digest } from "./adapters.js";
 import { runCommand } from "./operations.js";
 import { PreflightConfigSchema } from "./schema.js";
 import { PreflightService } from "./service.js";
+import { readUsage } from "./usage.js";
 import {
   checklistCompare,
   checklistFor,
@@ -76,6 +77,35 @@ export const BenchRun = z.object({
   settings: Settings.optional(),
 });
 export type BenchResult = z.infer<typeof BenchRun>;
+type Results = BenchResult["results"];
+/**
+ * What a set of results cost and what a dollar bought. Null when any task has
+ * no cost: a partial sum would flatter the variant.
+ */
+export function dollarMetrics(results: Results) {
+  const passed = results.filter((r) => r.passed).length;
+  const costUsd =
+    results.length && results.every((r) => (r.costUsd ?? null) !== null)
+      ? results.reduce((s, r) => s + r.costUsd!, 0)
+      : null;
+  return {
+    costUsd,
+    /** Passing tasks per dollar spent. */
+    successPerUsd: costUsd ? passed / costUsd : null,
+    costPerSuccessUsd: costUsd !== null && passed ? costUsd / passed : null,
+  };
+}
+/** Tokens and cost the agent's transcripts under an isolated home record. */
+export async function transcriptMetrics(home: string) {
+  const report = await readUsage({ home, agent: "claude-code" });
+  if (!report.totals.messages) return null;
+  const top = [...report.byModel].sort((a, b) => b.messages - a.messages)[0]!;
+  return {
+    tokens: report.totals.tokens,
+    costUsd: report.costEstimate.complete ? report.totals.cost : null,
+    model: top.model,
+  };
+}
 export function compareRuns(
   a: BenchResult,
   b: BenchResult,
@@ -96,6 +126,7 @@ export function compareRuns(
     interventions: run.results.every((r) => r.interventions !== null)
       ? run.results.reduce((s, r) => s + r.interventions!, 0)
       : null,
+    ...dollarMetrics(run.results),
   });
   const left = metrics(a),
     right = metrics(b);
@@ -191,18 +222,19 @@ export async function runTasks(
       let metrics: z.infer<typeof Metrics> | undefined;
       const text = await readText(metricsPath);
       if (text) metrics = Metrics.parse(JSON.parse(text));
+      const transcripts = await transcriptMetrics(home);
       results.push({
         id: task.id,
         passed: ran.code === 0 && verification?.code === 0,
         durationMs: ran.durationMs + (verification?.durationMs ?? 0),
-        tokens: metrics?.tokens ?? null,
+        tokens: metrics?.tokens ?? transcripts?.tokens ?? null,
         interventions: metrics?.interventions ?? null,
         run,
         verified: verification?.code === 0,
         exitCode: ran.code,
-        costUsd: metrics?.costUsd ?? null,
+        costUsd: metrics?.costUsd ?? transcripts?.costUsd ?? null,
         limiter: metrics?.limiter ?? (ran.code === 124 ? "timeout" : null),
-        model: metrics?.model ?? null,
+        model: metrics?.model ?? transcripts?.model ?? null,
       });
       await writeFile(
         join(workspace, `output-${results.length}.txt`),
@@ -258,5 +290,9 @@ export async function runBench(
     [{ path, before: await readText(path), after: jsonText(result) }],
     { actor: process.env.USER ?? "local", source: "benchmark" },
   );
-  return { ...result, checklist: checklistFor(result, options) };
+  return {
+    ...result,
+    ...dollarMetrics(results),
+    checklist: checklistFor(result, options),
+  };
 }
