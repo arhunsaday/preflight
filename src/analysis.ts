@@ -16,6 +16,8 @@ export interface Finding {
   explanation?: string;
   /** The smallest change that resolves it. */
   fix?: string;
+  /** Preflight arguments that apply the fix; the desktop prepares them for review. */
+  command?: string[];
   /** Estimated tokens per session it costs, or recovers when fixed. */
   tokens?: number;
   /** Estimated USD per month it costs, or saves when fixed (cache-read list price). Absent when unknown. */
@@ -244,6 +246,11 @@ export const findingCatalog: Record<
     title: "Global MCP server used by one project",
     explanation:
       "A user-scope server starts in every session of every project. Project scope keeps its tools out of the others.",
+  },
+  "mcp-command-missing": {
+    title: "MCP server command not found",
+    explanation:
+      "The server's command is not on PATH and not a file, so Claude Code cannot start it. Disabling it for the project stops the failed start and its error in every session.",
   },
   "mcp-duplicate": {
     title: "MCP server defined twice",

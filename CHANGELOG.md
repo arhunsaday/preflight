@@ -7,6 +7,14 @@ and the desktop application share one version.
 
 ## [Unreleased]
 
+### Added
+
+- `preflight mcp move-to-project <name> --project <folder>`: moves a user-scope MCP server into the project's `.mcp.json`, as a reversible transaction. The `mcp-global-single-project` finding names this command.
+- `preflight mcp disable <name> --project <folder>`: adds the server to the project's `disabledMcpServers` in `~/.claude.json`, reversibly.
+- Doctor: `mcp-command-missing` reports an enabled MCP server whose command is not on `PATH` and not a file, with the disable command as its fix.
+- Doctor: `doctor --connect` measures the tool definitions of an unused MCP server it connects to and adds tokens and `usdPerMonth` to its `unused-context` finding.
+- Desktop: findings with a fix command show a **Review fix** button that opens it in the review dialog.
+
 ### Fixed
 
 - The icon library is a build-time dependency of the desktop app again: installing the CLI no longer downloads it.

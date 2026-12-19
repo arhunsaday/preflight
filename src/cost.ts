@@ -42,7 +42,10 @@ export const formatUsd = (usd: number) =>
   usd >= 100 ? `$${Math.round(usd)}` : `$${usd.toFixed(2)}`;
 
 /** usdPerMonth = tokens x requestsPerMonth x cacheReadPerToken. */
-export const monthlyCost = (basis: CostBasis, tokens: number) =>
+export const monthlyCost = (
+  basis: Pick<CostBasis, "requestsPerMonth" | "cacheReadPerToken">,
+  tokens: number,
+) =>
   cents(tokens * basis.requestsPerMonth * basis.cacheReadPerToken);
 
 const SONNET = "claude-sonnet-5-5";
@@ -152,4 +155,33 @@ export function recoverableUsd(findings: Finding[]) {
   return priced.length
     ? cents(priced.reduce((t, f) => t + f.usdPerMonth!, 0))
     : null;
+}
+
+/**
+ * Price the unused-MCP findings of servers whose tool definitions were
+ * measured by connecting to them (`doctor --connect`). Tool schemas are not
+ * readable from files, so a server that was not connected stays unpriced.
+ */
+export function priceMeasuredMcp(
+  findings: Finding[],
+  toolTokens: Map<string, number>,
+  basis: Pick<CostBasis, "requestsPerMonth" | "cacheReadPerToken"> | null,
+  nameOf: (resourceId: string) => string | undefined,
+) {
+  for (const f of findings) {
+    if (f.code !== "unused-context" || !f.message.startsWith("MCP server "))
+      continue;
+    const tokens = toolTokens.get(nameOf(f.resourceId ?? "") ?? "");
+    if (!tokens) continue;
+    f.tokens = tokens;
+    f.message = f.message.replace(
+      " Tool definitions are not measured locally.",
+      ` Its tool definitions measure about ${tokens} tokens.`,
+    );
+    if (!basis) continue;
+    const usd = monthlyCost(basis, tokens);
+    if (usd <= 0) continue;
+    f.usdPerMonth = usd;
+    f.message += ` About ${formatUsd(usd)}/month at cache-read prices.`;
+  }
 }

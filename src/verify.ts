@@ -76,6 +76,8 @@ export async function verifyResource(resource: Resource, connect = false) {
     return {
       id: resource.id,
       connected: true,
+      // What the tool definitions add to every session: characters / 4.
+      toolTokens: Math.ceil(JSON.stringify(tools.tools).length / 4),
       tools: tools.tools.map((tool) => ({
         name: tool.name,
         description: tool.description,

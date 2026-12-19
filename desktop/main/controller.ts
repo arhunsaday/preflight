@@ -66,6 +66,7 @@ export const allowedCommands = new Set([
   "skill",
   "disable",
   "enable",
+  "mcp",
   "inspect",
   "inspect-json",
   "inspect-file",

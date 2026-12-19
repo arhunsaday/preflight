@@ -1,8 +1,13 @@
 import { execFile } from "node:child_process";
-import { basename } from "node:path";
+import { access, constants, stat } from "node:fs/promises";
+import { basename, delimiter, isAbsolute, join, resolve } from "node:path";
+import type { Context } from "./adapters.js";
 import { findingCatalog, mcpToolPrefix, type Finding } from "./analysis.js";
 import type { Resource } from "./schema.js";
 import type { UsageEvidence } from "./usage-evidence.js";
+
+const shellQuote = (value: string) =>
+  /^[\w@%+=:,./-]+$/.test(value) ? value : `'${value.replaceAll("'", "'\\''")}'`;
 
 /**
  * Global Claude Code MCP servers whose tools were called from exactly one
@@ -39,7 +44,15 @@ export function mcpScopeFindings(
       message: `MCP server ${r.name} is global but was only called from ${only.project} in the last ${evidence.days} days (${only.calls} calls).`,
       resourceId: r.id,
       explanation: findingCatalog["mcp-global-single-project"]!.explanation,
-      fix: `In ${only.project}: claude mcp add-json ${r.name} '<its JSON from ~/.claude.json>' -s project, then claude mcp remove ${r.name} -s user.`,
+      fix: `preflight mcp move-to-project ${r.name} --project ${shellQuote(only.project)} --apply`,
+      command: [
+        "mcp",
+        "move-to-project",
+        r.name,
+        "--project",
+        only.project,
+        "--apply",
+      ],
     });
   }
   return findings;
@@ -160,4 +173,80 @@ export function processFindings(
         : {}),
     },
   ];
+}
+
+async function isFile(path: string, executable: boolean) {
+  try {
+    if (!(await stat(path)).isFile()) return false;
+    if (executable && process.platform !== "win32")
+      await access(path, constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+/** Whether `command` is a file, or an executable in a folder of `pathEnv`. Nothing is run. */
+export async function commandExists(
+  command: string,
+  cwd: string,
+  pathEnv = process.env.PATH ?? "",
+  platform: NodeJS.Platform = process.platform,
+) {
+  const extensions =
+    platform === "win32"
+      ? ["", ...(process.env.PATHEXT ?? ".EXE;.CMD;.BAT").split(";")]
+      : [""];
+  const candidates = /[\\/]/.test(command)
+    ? [isAbsolute(command) ? command : resolve(cwd, command)]
+    : pathEnv.split(delimiter).filter(Boolean).map((d) => join(d, command));
+  for (const base of candidates)
+    for (const ext of extensions)
+      if (await isFile(base + ext, true)) return true;
+  return false;
+}
+
+/**
+ * Enabled Claude Code MCP servers whose command cannot be found. Commands
+ * with an environment reference are left out: their value is not known here.
+ */
+export async function mcpBrokenFindings(
+  resources: Resource[],
+  context: Context,
+  pathEnv?: string,
+): Promise<Finding[]> {
+  const findings: Finding[] = [];
+  for (const r of resources) {
+    const command = r.config.command;
+    if (
+      r.type !== "mcp" ||
+      !r.enabled ||
+      !r.harnesses.includes("claude-code") ||
+      typeof command !== "string" ||
+      !command ||
+      command.includes("${") ||
+      (await commandExists(command, context.root, pathEnv))
+    )
+      continue;
+    findings.push({
+      code: "mcp-command-missing",
+      severity: "error",
+      message: `MCP server ${r.name} cannot start: its command "${command}" is not on PATH and not a file.`,
+      resourceId: r.id,
+      explanation: findingCatalog["mcp-command-missing"]!.explanation,
+      ...(context.globalOnly
+        ? { fix: `Install ${command}, or remove ${r.name} from the configuration.` }
+        : {
+            fix: `preflight mcp disable ${r.name} --project ${shellQuote(context.root)} --apply, or install ${command}.`,
+            command: [
+              "mcp",
+              "disable",
+              r.name,
+              "--project",
+              context.root,
+              "--apply",
+            ],
+          }),
+    });
+  }
+  return findings;
 }
