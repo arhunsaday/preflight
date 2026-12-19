@@ -96,7 +96,7 @@ export async function cliAuth(args: string[], home: string) {
   const program = new Command().name("preflight auth").exitOverride();
   program
     .command("login")
-    .option("--service <url>", "Preflight API URL (default: PREFLIGHT_API_URL or https://api.preflight.arhun.fr)")
+    .option("--service <url>", "Preflight API URL (default: PREFLIGHT_API_URL or https://preflight-api.arhunsad.workers.dev)")
     .option("--no-browser", "print the sign-in URL and paste the code by hand")
     .action(async (options) => {
       const service = options.service ? serviceUrl(options.service) : defaultService();

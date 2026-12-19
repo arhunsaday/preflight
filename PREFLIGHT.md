@@ -168,6 +168,10 @@ Delegated skill installation passes every target agent in the single `--agent <a
 preflight usage --since 30d --by session
 preflight usage --agent codex --by day
 preflight usage --transcripts /path/to/claude/jsonl/transcripts
+preflight usage --since 30d --what-if claude-opus=claude-sonnet-5-5 --keep-project /path/to/repo
+preflight budget set --monthly 180 --plan Gold
+preflight budget
+preflight budget report --months 3 --format csv --anonymize --out usage.csv
 preflight prune --transcripts /path/to/claude/jsonl/transcripts
 preflight reflect --since 30d --text
 preflight reflect lesson add --draft <id> --apply --dry-run
@@ -175,7 +179,7 @@ preflight verify mcp:example
 preflight verify mcp:example --connect
 ```
 
-Usage reads Claude Code transcripts (`~/.claude/projects`) and Codex rollouts (`~/.codex/sessions`, plain or zstd) locally; nothing leaves the machine. Claude messages count once per `message.id:requestId`; Codex sessions count each change of their cumulative token totals. It reports input, output, cache read and cache write tokens, the cache hit rate, and a list-price cost estimate from `src/data/prices.json` (dated, with its source), grouped `--by session|skill|project|model|day|agent`. Codex models have no price in the table: their tokens are reported as unpriced and the estimate is marked incomplete. Tool calls count once per tool-use id, including `Skill` and MCP tool names; text mentions do not count. No transcripts means unknown usage; prune makes no proposal in that case. Prune uses Claude Code skill calls only, proposes IDs and never deletes automatically; unsupported transcript formats do not constitute evidence of nonuse. The desktop's "Read conversation transcripts" setting (on by default) turns all of this off. See [Usage](docs/content/docs/preflight/usage.mdx). The usage reader is adapted from agent-compass (MIT); see `THIRD_PARTY_NOTICES.md`.
+Usage reads Claude Code transcripts (`~/.claude/projects`) and Codex rollouts (`~/.codex/sessions`, plain or zstd) locally; nothing leaves the machine. Claude messages count once per `message.id:requestId`; Codex sessions count each change of their cumulative token totals. It reports input, output, cache read and cache write tokens, the cache hit rate, and a list-price cost estimate from `src/data/prices.json` (dated, with its source), grouped `--by session|skill|project|model|day|agent`. Codex models have no price in the table: their tokens are reported as unpriced and the estimate is marked incomplete. Tool calls count once per tool-use id, including `Skill` and MCP tool names; text mentions do not count. No transcripts means unknown usage; prune makes no proposal in that case. Prune uses Claude Code skill calls only, proposes IDs and never deletes automatically; unsupported transcript formats do not constitute evidence of nonuse. The desktop's "Read conversation transcripts" setting (on by default) turns all of this off. `usage --what-if <from>=<to>` reprices the window with another model mix (list price, same token counts). `budget` compares the current period with the cap set by `budget set`; `budget report` exports it as Markdown or CSV, optionally anonymized. See [Usage](docs/content/docs/preflight/usage.mdx). The usage reader is adapted from agent-compass (MIT); see `THIRD_PARTY_NOTICES.md`.
 
 `verify --connect` explicitly starts the configured MCP process or connects to its HTTP/SSE endpoint, initializes it and lists tools with bounded request timeouts. It invokes no tools. Environment references must resolve before connecting. `doctor --connect` does the same for every enabled MCP server in the active profile and folds the result into the findings, replacing “configured; connection not tested” with what actually happened. Without that flag the doctor never starts a configured program.
 
@@ -208,7 +212,7 @@ preflight team members ORGANIZATION_ID
 preflight auth logout
 ```
 
-CLI credentials use the operating system's credential store; public metadata alone is saved in `HOME/.preflight/account.json`. Publishing and revoking require the authenticated owner's session. Public/unlisted reads are unauthenticated; organization membership does not make share links private. The Worker rate-limits sign-in, share and link routes per IP. The default backend is `https://api.preflight.arhun.fr`; set `PREFLIGHT_API_URL` to use another one. Revocation/expiry are not recoverable local file transactions; exported local payloads use the normal transaction pipeline.
+CLI credentials use the operating system's credential store; public metadata alone is saved in `HOME/.preflight/account.json`. Publishing and revoking require the authenticated owner's session. Public/unlisted reads are unauthenticated; organization membership does not make share links private. The Worker rate-limits sign-in, share and link routes per IP. The default backend is `https://preflight-api.arhunsad.workers.dev`; set `PREFLIGHT_API_URL` to use another one. Revocation/expiry are not recoverable local file transactions; exported local payloads use the normal transaction pipeline.
 
 ## Loadouts, retrofit and Git
 

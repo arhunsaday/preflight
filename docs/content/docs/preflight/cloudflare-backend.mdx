@@ -15,7 +15,7 @@ tokens, manages teams and stores shares.
 | R2 `preflight-shares` | share payloads |
 
 Local configuration management works offline without this backend. The
-hosted service is `https://api.preflight.arhun.fr`; the CLI and the desktop
+hosted service is `https://preflight-api.arhunsad.workers.dev`; the CLI and the desktop
 use it unless `PREFLIGHT_API_URL` or the desktop's Backend URL says otherwise.
 
 ## Deploy, step by step
@@ -32,7 +32,7 @@ use it unless `PREFLIGHT_API_URL` or the desktop's Backend URL says otherwise.
    roles `org:admin` and `org:member`; Preflight shows them as admin and
    member.
 4. Under **Configure → Paths**, set the sign-in page to
-   `https://api.preflight.arhun.fr/auth/sign-in`. Invitation emails then bring
+   `https://preflight-api.arhunsad.workers.dev/auth/sign-in`. Invitation emails then bring
    people to the Preflight page.
 5. Create the production instance with the domain `preflight.arhun.fr` and
    add the DNS records that Clerk lists (the `clerk.` frontend API record and
@@ -59,7 +59,7 @@ Put the D1 `database_id` and the KV `id` that these commands print into
 ### 3. Set the variables and secrets
 
 In `wrangler.jsonc`, set `CLERK_PUBLISHABLE_KEY` to the `pk_live_…` key. Keep
-`PREFLIGHT_PUBLIC_URL` at `https://api.preflight.arhun.fr`. Then store the
+`PREFLIGHT_PUBLIC_URL` at `https://preflight-api.arhunsad.workers.dev`. Then store the
 secrets:
 
 ```sh
@@ -82,17 +82,20 @@ npm run backend:migrate   # wrangler d1 migrations apply preflight --remote
 npm run backend:deploy    # wrangler deploy
 ```
 
-### 5. Attach the custom domain
+### 5. Check, and optionally attach a custom domain
 
-The `arhun.fr` zone must be on the same Cloudflare account. In
-`wrangler.jsonc`, uncomment the `routes` entry for `api.preflight.arhun.fr`
-and run `npm run backend:deploy` again. Wrangler creates the DNS record and
-the certificate. Then check:
+The Worker answers on its `workers.dev` address:
 
 ```sh
-curl https://api.preflight.arhun.fr/api/health
+curl https://preflight-api.arhunsad.workers.dev/api/health
 # {"service":"preflight","authentication":"clerk"}
 ```
+
+A custom domain needs its zone on the same Cloudflare account. The hosted
+service has none, because `arhun.fr` is not a Cloudflare zone. With your own
+zone, uncomment the `routes` entry in `wrangler.jsonc`, set
+`PREFLIGHT_PUBLIC_URL` to that address and run `npm run backend:deploy`
+again. Wrangler creates the DNS record and the certificate.
 
 ### 6. Rate limits
 

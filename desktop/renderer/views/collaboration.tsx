@@ -273,7 +273,7 @@ export function Collaboration({ workspace: w }: { workspace: Workspace }) {
 }
 export function Account({ workspace: w }: { workspace: Workspace }) {
   const [service, setService] = useState(
-      w.state?.account.service || "https://api.preflight.arhun.fr",
+      w.state?.account.service || "https://preflight-api.arhunsad.workers.dev",
     ),
     [token, setToken] = useState("");
   const account = w.state?.account;
@@ -356,7 +356,7 @@ export function Account({ workspace: w }: { workspace: Workspace }) {
               type="url"
               value={service}
               onChange={(e) => setService(e.target.value)}
-              placeholder="https://api.preflight.arhun.fr"
+              placeholder="https://preflight-api.arhunsad.workers.dev"
             />
           </label>
           <p className="hint">
@@ -420,7 +420,7 @@ export function Account({ workspace: w }: { workspace: Workspace }) {
                   type="url"
                   value={service}
                   onChange={(e) => setService(e.target.value)}
-                  placeholder="https://api.preflight.arhun.fr"
+                  placeholder="https://preflight-api.arhunsad.workers.dev"
                 />
               </label>
               <label>

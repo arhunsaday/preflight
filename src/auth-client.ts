@@ -5,7 +5,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { serviceUrl } from "./sharing.js";
 
-export const DEFAULT_SERVICE = "https://api.preflight.arhun.fr";
+export const DEFAULT_SERVICE = "https://preflight-api.arhunsad.workers.dev";
 /** The backend URL: `PREFLIGHT_API_URL` when set, else the hosted service. */
 export const defaultService = () =>
   serviceUrl(process.env.PREFLIGHT_API_URL || DEFAULT_SERVICE);

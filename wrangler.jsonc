@@ -7,15 +7,15 @@
   "compatibility_date": "2026-09-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
-  // Custom domain. Uncomment once the arhun.fr zone is on your Cloudflare
+  // Optional custom domain. Uncomment once the zone is on your Cloudflare
   // account; `wrangler deploy` then creates the DNS record and certificate.
   // "routes": [
   //   { "pattern": "api.preflight.arhun.fr", "custom_domain": true }
   // ],
   "vars": {
     // Public, from Clerk dashboard > API keys. Use the pk_live_ key in production.
-    "CLERK_PUBLISHABLE_KEY": "pk_test_REPLACE_WITH_YOUR_CLERK_PUBLISHABLE_KEY",
-    "PREFLIGHT_PUBLIC_URL": "https://api.preflight.arhun.fr"
+    "CLERK_PUBLISHABLE_KEY": "pk_test_b25lLWxlZWNoLTI1MTAuY2xlcmsuYWNjb3VudHMuZGV2JA",
+    "PREFLIGHT_PUBLIC_URL": "https://preflight-api.arhunsad.workers.dev"
   },
   // Secrets (never in this file): `wrangler secret put CLERK_SECRET_KEY` and,
   // for networkless JWT verification, `wrangler secret put CLERK_JWT_KEY`
