@@ -23,13 +23,14 @@ Token figures are character estimates (characters / 4), the same as the [context
 | Code | Severity | What it means |
 |---|---|---|
 | `skill-manual-candidate` | note | A model-invocable Claude Code skill was used at most `manualMaxUses` times (default 1) in the last N days. Shows the listing tokens a manual skill saves. Fix: `preflight skill manual <name>`, which sets `disable-model-invocation: true`; the skill stays callable as `/name`. A skill with this finding does not get `unused-context` as well. |
-| `unused-context` | warning | A skill, subagent, MCP server or plugin is listed every session but was not used in the last N days. Shows the listing tokens it would recover. Fix: `disable-model-invocation: true`, `claude plugin disable`, `claude mcp remove`. |
+| `unused-context` | warning | A skill, subagent, MCP server or plugin is listed every session but was not used in the last N days. Shows the listing tokens it would recover. Fix: `disable-model-invocation: true`, `claude plugin disable`, `claude mcp remove`. An MCP server's tool definitions are not stored in files, so it gets tokens and a `usdPerMonth` figure only with `doctor --connect`, which connects to the Preflight-managed server of that name, measures its listed tools (characters / 4) and prices them like other always-loaded context. |
 | `effort-default-high` | warning | `effortLevel` is `xhigh` or `max` in a settings file. |
 | `agent-no-model` | warning | A custom subagent has no `model:` in its frontmatter. Suggests `haiku` for search agents, `sonnet` otherwise. |
 | `agent-model-expensive` | warning | Custom subagents pinned to an Opus-class or higher model (`opus`, `fable`, `mythos`). Listed by name, without a dollar figure. |
 | `default-model-expensive` | warning | The default `"model"` in Claude Code settings (the winning file: project local, project, user local, user) is Opus-class or higher. Shows the monthly saving if the observed spend on those models had been priced as Sonnet 5.5. |
 | `subagent-model-advice` | note | Built-in subagents and how to pin a model. |
-| `mcp-global-single-project` | warning | A user-scope MCP server was called from one project only; move it to that project's `.mcp.json`. |
+| `mcp-global-single-project` | warning | A user-scope MCP server was called from one project only; move it to that project's `.mcp.json`. Fix: `preflight mcp move-to-project <name> --project <folder> --apply`. |
+| `mcp-command-missing` | error | The `command` of an enabled Claude Code MCP server is not on `PATH` and not a file (nothing is run; commands with `${VAR}` are skipped). Fix: `preflight mcp disable <name> --project <folder> --apply`, or install the command. |
 | `mcp-processes` | note or warning | Number and resident memory of MCP server processes under Claude Code (`--processes`). |
 | `claude-md-long` | warning | An instructions file is longer than the line limit, or larger than the token limit with its imports. |
 | `claude-md-broken-import` | warning | An `@import` points to a missing file. |
@@ -138,3 +139,13 @@ preflight enable grafana --apply
 ```
 
 Without `--apply`, each command only previews. `skill manual` changes one frontmatter line and keeps every other byte of `SKILL.md`. `disable` uses the switch of the agent when it has one: `enabledPlugins` for Claude Code plugins, `disabledMcpjsonServers` for project MCP servers, `enabled = false` for Codex MCP servers. Otherwise Preflight moves the entry or file to `.preflight/disabled/` (in the home or project folder) and `enable` puts it back. The preview shows the listing tokens saved. There is no `doctor --fix` yet.
+
+## MCP fixes
+
+```sh
+preflight mcp move-to-project grafana --project ~/repos/app          # preview
+preflight mcp move-to-project grafana --project ~/repos/app --apply
+preflight mcp disable broken-server --project ~/repos/app --apply
+```
+
+`move-to-project` moves the server's definition from the user scope of `~/.claude.json` into the project's `.mcp.json` (created when absent; other servers stay) and removes it from the user scope. `disable` adds the server to `disabledMcpServers` of that project in `~/.claude.json`. Both preview without `--apply`, write one journaled transaction, and `preflight rollback` undoes them. In the desktop app, the finding shows **Review fix**, which opens the same command in the review dialog.

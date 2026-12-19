@@ -29,6 +29,7 @@ import {
 import { lintFiles, readAllInstructions } from "./instructions.js";
 import {
   mcpProcesses,
+  mcpBrokenFindings,
   mcpScopeFindings,
   parsePs,
   processFindings,
@@ -77,6 +78,8 @@ export interface DoctorExtras {
     measured: boolean;
     /** Sum of the findings' `usdPerMonth`; null when none has a figure. */
     recoverableUsdPerMonth: number | null;
+    /** The request rate and cache-read price behind the figures; null without priced usage. */
+    cost: Pick<CostBasis, "requestsPerMonth" | "cacheReadPerToken"> | null;
   };
 }
 
@@ -205,6 +208,7 @@ export async function extendedChecks(
     ...agentModels(resources),
     ...expensiveAgents(resources),
     ...(await defaultModelFinding(context, basis)),
+    ...(await mcpBrokenFindings(resources, context)),
   );
   const files = await readAllInstructions(context);
   findings.push(...lintFiles(files, resources, thresholds));
@@ -269,6 +273,12 @@ export async function extendedChecks(
       hooks: setup?.hooks.length ?? 0,
       measured,
       recoverableUsdPerMonth: recoverableUsd(findings),
+      cost: basis
+        ? {
+            requestsPerMonth: basis.requestsPerMonth,
+            cacheReadPerToken: basis.cacheReadPerToken,
+          }
+        : null,
     },
   };
 }

@@ -163,9 +163,11 @@ type DoctorFinding = NonNullable<Workspace["snapshot"]>["findings"][number];
 export function FindingRow({
   finding: f,
   home,
+  onFix,
 }: {
   finding: DoctorFinding;
   home?: string | undefined;
+  onFix?: ((args: string[]) => void) | undefined;
 }) {
   const FindingIcon = severityIcon[f.severity];
   return (
@@ -190,6 +192,9 @@ export function FindingRow({
             <span>Fix</span>
             <code>{tildifyText(f.fix, home)}</code>
           </p>
+        )}
+        {f.command && onFix && (
+          <Button onClick={() => onFix(f.command!)}>Review fix</Button>
         )}
         <small>
           {f.code}
@@ -323,6 +328,7 @@ export function Doctor({ workspace: w }: { workspace: Workspace }) {
                 <FindingRow
                   finding={f}
                   home={w.snapshot?.home}
+                  onFix={(args) => void w.run(args)}
                   key={`${f.code}-${i}`}
                 />
               ))}

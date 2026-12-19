@@ -361,15 +361,15 @@ const tokensOf = (r: Resource, plugins: Record<string, number>) =>
       ? (plugins[r.name] ?? null)
       : null;
 
-function indentOf(text: string) {
+export function indentOf(text: string) {
   const m = /^\{\r?\n([ \t]+)"/.exec(text);
   return m ? m[1]! : "  ";
 }
-function jsonOut(value: unknown, original: string) {
+export function jsonOut(value: unknown, original: string) {
   const out = JSON.stringify(value, null, indentOf(original)) + "\n";
   return original.endsWith("\n") || !original ? out : out.trimEnd();
 }
-const record = (v: unknown): Record<string, unknown> =>
+export const record = (v: unknown): Record<string, unknown> =>
   v && typeof v === "object" && !Array.isArray(v)
     ? (v as Record<string, unknown>)
     : {};

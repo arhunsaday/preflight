@@ -67,6 +67,8 @@ import { runBench, compareRuns, BenchRun } from "./bench.js";
 import { runArena, type ArenaSide } from "./bench-arena.js";
 import { DEFAULT_MAX_CV, DEFAULT_MIN_RUNS } from "./bench-checklist.js";
 import { retrofit } from "./retrofit.js";
+import { priceMeasuredMcp } from "./cost.js";
+import { disableMcpForProject, moveMcpToProject } from "./mcp-fix.js";
 import { skillMode, toggleResources } from "./toggle.js";
 import { recommend } from "./recommend.js";
 import { reflectCommands } from "./reflect.js";
@@ -274,9 +276,12 @@ async function dispatch(
         )
           findings.splice(i, 1);
       }
+      const measured = new Map<string, number>();
       for (const resource of probes)
         try {
           const result = await verifyResource(resource, true);
+          if (result.connected && result.toolTokens)
+            measured.set(resource.name, result.toolTokens);
           findings.push(
             ...(result.findings ?? []).filter(
               (f) => f.code !== "mcp-unverified",
@@ -298,6 +303,9 @@ async function dispatch(
             resourceId: resource.id,
           });
         }
+      priceMeasuredMcp(findings, measured, report.facts.cost, (id) =>
+        detected.get(id),
+      );
       return output();
     },
   )
@@ -337,6 +345,25 @@ async function dispatch(
       .action(async (refs: string[], options) => {
         result = await toggleResources(ctx(), refs, mode === "enable", dry() || !options.apply);
       });
+  const mcp = program
+    .command("mcp")
+    .description("Fix MCP server findings: move a server to a project, or disable it");
+  mcp
+    .command("move-to-project <name>")
+    .description("Move a user-scope server into the project's .mcp.json")
+    .requiredOption("--project <path>", "the project folder")
+    .option("--apply", "write the change (without it, only preview)")
+    .action(async (name: string, options) => {
+      result = await moveMcpToProject(ctx(), name, resolve(ctx().root, options.project), dry() || !options.apply);
+    });
+  mcp
+    .command("disable <name>")
+    .description("Disable a server for a project (disabledMcpServers in ~/.claude.json)")
+    .requiredOption("--project <path>", "the project folder")
+    .option("--apply", "write the change (without it, only preview)")
+    .action(async (name: string, options) => {
+      result = await disableMcpForProject(ctx(), name, resolve(ctx().root, options.project), dry() || !options.apply);
+    });
   const instructions = program
     .command("instructions")
     .description("Lint or draft CLAUDE.md and AGENTS.md instruction files");
