@@ -67,6 +67,22 @@ export interface SkillUsage extends Tokens {
   skill: string;
   calls: number;
 }
+/** A list-price estimate of the window under another model mix. */
+export interface WhatIf {
+  rules: { from: string; to: string }[];
+  keptProjects: string[];
+  actualUsd: number;
+  whatIfUsd: number;
+  savedUsd: number;
+  savedShare: number;
+  byModel: {
+    model: string;
+    actualUsd: number;
+    whatIfUsd: number;
+    messages: number;
+  }[];
+  note: string;
+}
 export interface UsageReport {
   window: { since: string | null; until: string };
   totals: Tokens;
@@ -86,6 +102,8 @@ export interface UsageReport {
   byProject: (Tokens & { project: string })[];
   bySession: SessionUsage[];
   bySkill: SkillUsage[];
+  /** Present when `whatIf` rules were given. */
+  whatIf?: WhatIf;
   /** Tool calls seen, one per tool_use id; skills as `skill:<name>`. */
   invocations: Record<string, number>;
   /** Distinct sessions with usage or tool calls in the window. */
@@ -107,6 +125,11 @@ export interface UsageOptions {
   until?: string;
   /** Only sessions of this repository root. */
   project?: string;
+  /**
+   * Reprice every message whose model id starts with `from` at the price of
+   * `to` (first matching rule wins), except sessions of `keepProjects`.
+   */
+  whatIf?: { rules: { from: string; to: string }[]; keepProjects?: string[] };
   /** How many sessions bySession keeps (largest first). Default 50. */
   sessionLimit?: number;
   now?: Date;
@@ -319,6 +342,8 @@ interface Row {
   session: string;
   cwd: string;
   model: string;
+  /** The usage as reported, to price it again under another model. */
+  raw: RawUsage;
   s: Tokens;
 }
 interface Mark {
@@ -498,6 +523,7 @@ async function readClaude(dir: string, after: number, c: Collector) {
         session,
         cwd: typeof d.cwd === "string" ? d.cwd : "(unknown)",
         model,
+        raw: message.usage,
         s: priceUsage(message.usage, model),
       };
       const key =
@@ -601,6 +627,11 @@ async function readCodex(home: string, after: number, c: Collector) {
         const extra = Math.max(0, delta("total_tokens") - input - output);
         const when = Number.isNaN(t) ? fallbackTime : t;
         if (Number.isNaN(when)) continue;
+        const raw = {
+          input_tokens: input - cached + extra,
+          output_tokens: output,
+          cache_read_input_tokens: cached,
+        };
         rows.push({
           agent: "codex",
           t: when,
@@ -608,14 +639,8 @@ async function readCodex(home: string, after: number, c: Collector) {
           session,
           cwd,
           model,
-          s: priceUsage(
-            {
-              input_tokens: input - cached + extra,
-              output_tokens: output,
-              cache_read_input_tokens: cached,
-            },
-            model,
-          ),
+          raw,
+          s: priceUsage(raw, model),
         });
       }
     }
@@ -640,6 +665,25 @@ const ranked = <K extends string, T extends Tokens>(
   [...map]
     .map(([key, s]) => ({ [name]: key, ...s }) as T & Record<K, string>)
     .sort((a, b) => b.tokens - a.tokens);
+
+function whatIfReport(
+  rules: WhatIf["rules"],
+  keptProjects: string[],
+  actualUsd: number,
+  byModel: WhatIf["byModel"],
+): WhatIf {
+  const whatIfUsd = byModel.reduce((sum, m) => sum + m.whatIfUsd, 0);
+  return {
+    rules,
+    keptProjects,
+    actualUsd,
+    whatIfUsd,
+    savedUsd: actualUsd - whatIfUsd,
+    savedShare: actualUsd ? (actualUsd - whatIfUsd) / actualUsd : 0,
+    byModel: byModel.sort((a, b) => b.actualUsd - a.actualUsd),
+    note: "List-price estimate that assumes the same token counts; another model would not produce identical tokens. Unpriced models are left as they are.",
+  };
+}
 
 export function codexHomeFor(home: string) {
   return process.env.CODEX_HOME && resolve(home) === resolve(homedir())
@@ -688,6 +732,17 @@ export async function readUsage(
     }
   >();
   const unpriced = new Set<string>();
+  const rules = options.whatIf?.rules ?? [];
+  for (const rule of rules)
+    if (!priceFor(rule.to))
+      throw new Error(`No price for the what-if target model: ${rule.to}`);
+  const keep = new Set(
+    (options.whatIf?.keepProjects ?? []).map((p) => resolve(p)),
+  );
+  const whatIfModels = new Map<
+    string,
+    { actualUsd: number; whatIfUsd: number; messages: number }
+  >();
   const kept: Row[] = [];
   for (const row of c.rows) {
     if ((since && row.day < since) || row.day > until) continue;
@@ -697,6 +752,23 @@ export async function readUsage(
     kept.push(row);
     add(totals, row.s);
     if (row.s.unpricedTokens) unpriced.add(row.model);
+    if (rules.length) {
+      const rule = keep.has(project)
+        ? undefined
+        : rules.find((r) => row.model.startsWith(r.from));
+      const m = whatIfModels.get(row.model) ?? {
+        actualUsd: 0,
+        whatIfUsd: 0,
+        messages: 0,
+      };
+      m.actualUsd += row.s.cost;
+      m.whatIfUsd +=
+        rule && !row.s.unpricedTokens
+          ? priceUsage(row.raw, rule.to).cost
+          : row.s.cost;
+      m.messages++;
+      whatIfModels.set(row.model, m);
+    }
     bump(days, row.day, row.s);
     bump(models, row.model, row.s);
     bump(projects, project, row.s);
@@ -802,6 +874,16 @@ export async function readUsage(
     bySkill: [...skills.values()].sort(
       (a, b) => b.tokens - a.tokens || b.calls - a.calls,
     ),
+    ...(rules.length
+      ? {
+          whatIf: whatIfReport(
+            rules,
+            [...keep],
+            totals.cost,
+            [...whatIfModels].map(([model, m]) => ({ model, ...m })),
+          ),
+        }
+      : {}),
     invocations: c.invocations,
     sessions: sessionIds.size,
     files: c.files,

@@ -44,6 +44,14 @@ import {
   type UsageAgent,
   type UsageGrouping,
 } from "./usage.js";
+import {
+  BudgetPlanSchema,
+  budgetPath,
+  budgetReport,
+  budgetStatus,
+  reportCsv,
+  reportMarkdown,
+} from "./budget.js";
 import { formatDoctor, loadThresholds } from "./doctor.js";
 import {
   draftInstructions,
@@ -826,6 +834,18 @@ async function dispatch(
     )
     .addOption(new Option("--agent <agent>").choices(HarnessIdSchema.options))
     .addOption(new Option("--scope <scope>").choices(["global", "project"]));
+  const whatIfOptions = (options: Record<string, string[]>) => {
+    const rules = (options.whatIf ?? []).map((rule) => {
+      const [from, to, ...rest] = rule.split("=");
+      if (!from || !to || rest.length)
+        throw new Error(`Expected --what-if <from>=<to>: ${rule}`);
+      return { from, to };
+    });
+    const keepProjects = (options.keepProject ?? []).map((p) => resolve(p));
+    if (keepProjects.length && !rules.length)
+      throw new Error("--keep-project needs --what-if");
+    return rules.length ? { whatIf: { rules, keepProjects } } : {};
+  };
   const usageWindow = (options: Record<string, string | undefined>) => ({
     home: ctx().home,
     ...(options.since ? { since: options.since } : {}),
@@ -844,6 +864,7 @@ async function dispatch(
         {
           ...usageWindow(options),
           ...(options.by === "session" ? { sessionLimit: Infinity } : {}),
+          ...whatIfOptions(options),
         },
       );
       if (!options.by) return usage;
@@ -862,6 +883,7 @@ async function dispatch(
         cacheHitRate: usage.cacheHitRate,
         quality: usage.quality,
         costEstimate: usage.costEstimate,
+        ...(usage.whatIf ? { whatIf: usage.whatIf } : {}),
         sessions: usage.sessions,
         rows,
       };
@@ -874,11 +896,85 @@ async function dispatch(
       new Option("--agent <agent>").choices(["claude-code", "codex", "all"]),
     )
     .option("--project <root>", "only sessions of this repository root")
+    .option(
+      "--what-if <from>=<to>",
+      "price messages of models starting with <from> as <to> (repeatable)",
+      (value: string, previous: string[]) => [...previous, value],
+      [] as string[],
+    )
+    .option(
+      "--keep-project <root>",
+      "what-if: leave sessions of this repository root as they are (repeatable)",
+      (value: string, previous: string[]) => [...previous, value],
+      [] as string[],
+    )
     .option("--transcripts <directory>", "Claude Code transcript folder")
     .option(
       "--codex-home <directory>",
       "Codex home (default CODEX_HOME or ~/.codex)",
     );
+  const budget = command(
+    "budget",
+    "Spend this period against your plan cap, with projection and daily allowance; set the plan with budget set",
+    async () => budgetStatus(ctx().home),
+  );
+  budget
+    .command("set")
+    .description("Store the monthly cap in HOME/.preflight/budget.json")
+    .requiredOption("--monthly <usd>", "monthly cap in USD")
+    .option("--plan <name>", "name of the plan, for display")
+    .option("--reset-day <n>", "day of the month the budget resets, 1-28 (default 1)")
+    .action(async (options) => {
+      const plan = BudgetPlanSchema.parse({
+        ...(options.plan ? { plan: options.plan } : {}),
+        monthlyUsd: Number(options.monthly),
+        ...(options.resetDay ? { resetDay: Number(options.resetDay) } : {}),
+      });
+      const path = budgetPath(ctx().home);
+      const { dryRun } = await applyFiles(
+        ctx().home,
+        [{ path, before: await readText(path), after: jsonText(plan) }],
+        { actor: process.env.USER ?? "local", dryRun: dry() },
+      );
+      result = { plan, path, dryRun };
+    });
+  budget
+    .command("report")
+    .description("Export spend against the cap for the last periods")
+    .addOption(
+      new Option("--format <format>").choices(["md", "csv"]).default("md"),
+    )
+    .option("--anonymize", "replace project paths with project-1, project-2, ...")
+    .option("--out <file>", "write the report to this file")
+    .option("--months <n>", "periods to include (default 3)")
+    .action(async (options) => {
+      const report = await budgetReport(ctx().home, new Date(), {
+        months: z.coerce
+          .number()
+          .int()
+          .min(1)
+          .max(36)
+          .parse(options.months ?? 3),
+        anonymize: !!options.anonymize,
+      });
+      const content =
+        options.format === "csv" ? reportCsv(report) : reportMarkdown(report);
+      if (!options.out) {
+        result = { format: options.format, content };
+        return;
+      }
+      const out = resolve(ctx().root, options.out);
+      if (!dry()) {
+        await mkdir(dirname(out), { recursive: true });
+        await writeFile(out, content);
+      }
+      result = {
+        format: options.format,
+        out,
+        bytes: Buffer.byteLength(content),
+        dryRun: dry(),
+      };
+    });
   command(
     "run [name]",
     "Run a project command (install, check, lint, test, build); without a name, list them",

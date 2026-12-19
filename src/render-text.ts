@@ -20,6 +20,7 @@ const cell = (v: unknown): string => {
   if (isObject(v)) return short(JSON.stringify(v));
   return String(v);
 };
+const usd = (v: unknown) => `$${Number(v).toFixed(2)}`;
 const tilde = (path: string) => {
   const home = homedir();
   return path === home || path.startsWith(`${home}/`)
@@ -281,8 +282,68 @@ const renderers: Record<string, (v: any) => string | undefined> = {
       ...totals,
     });
     const rows = (v.rows ?? v.byAgent) as Row[] | undefined;
-    return rows?.length ? `${head}\n\n${tableOfObjects(rows)}` : head;
+    const text = rows?.length ? `${head}\n\n${tableOfObjects(rows)}` : head;
+    const what = v.whatIf as Row | undefined;
+    if (!what) return text;
+    const rules = (what.rules as { from: string; to: string }[])
+      .map((r) => `${r.from} -> ${r.to}`)
+      .join(", ");
+    const kept = (what.keptProjects as string[]).map(tilde);
+    return [
+      text,
+      "",
+      `What if ${rules}${kept.length ? ` (keeping ${kept.join(", ")})` : ""}`,
+      `actual ${usd(what.actualUsd)}, what-if ${usd(what.whatIfUsd)}, saved ${usd(what.savedUsd)} (${Math.round(Number(what.savedShare) * 100)}%)`,
+      table(
+        ["model", "actual", "what-if", "messages"],
+        (what.byModel as Row[]).map((m) => [
+          m.model,
+          usd(m.actualUsd),
+          usd(m.whatIfUsd),
+          m.messages,
+        ]),
+        [1, 2, 3],
+      ),
+      String(what.note),
+    ].join("\n");
   },
+  budget: (v: Row) => {
+    const period = v.period as Row | undefined;
+    if (!period) return undefined;
+    const plan = v.plan as Row;
+    const cost = v.costEstimate as {
+      complete: boolean;
+      unpricedModels: string[];
+    };
+    const pct = (n: unknown) => `${Math.round(Number(n) * 100)}%`;
+    const rows = (name: string, key: string) =>
+      table(
+        [name, "usd", "tokens"],
+        (v[key] as Row[]).map((r) => [r[name], usd(r.usd), r.tokens]),
+        [1, 2],
+      );
+    return [
+      `${plan.plan ?? "Budget"}: ${usd(plan.monthlyUsd)} a month, period ${period.start} to ${period.end} (day ${period.daysElapsed} of ${period.days})`,
+      `spent ${usd(v.spentUsd)} (${pct(v.usedShare)}), remaining ${usd(v.remainingUsd)}${v.overBudget ? " OVER BUDGET" : ""}`,
+      `today ${usd(v.todayUsd)}, allowance ${usd(v.dailyAllowanceUsd)} a day for ${period.daysLeft} days`,
+      `projected ${usd(v.projectedUsd)} (${pct(v.projectedShare)})${v.projectedOverBudget ? " over the cap" : ""}`,
+      ...(cost.complete
+        ? []
+        : [
+            `Not counted, no price: ${cost.unpricedModels.join(", ")}. The figures are a lower bound.`,
+          ]),
+      "",
+      rows("agent", "byAgent"),
+      "",
+      rows("model", "byModel"),
+    ].join("\n");
+  },
+  "budget report": (v: Row) =>
+    typeof v.content === "string"
+      ? v.content.trimEnd()
+      : v.out
+        ? `Wrote ${v.format} report to ${tilde(String(v.out))} (${v.bytes} bytes)${v.dryRun ? " [dry run]" : ""}`
+        : undefined,
 };
 /* eslint-enable @typescript-eslint/no-explicit-any */
 

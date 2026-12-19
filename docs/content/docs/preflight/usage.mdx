@@ -48,6 +48,33 @@ The window filters sessions by their token rows; the signals are not split by da
 
 Costs use Anthropic list prices from `src/data/prices.json`, which names its source and retrieval date. Cache writes cost 1.25× input for 5 minutes and 2× for 1 hour; fast mode doubles a message. Batch, data-residency, plan and negotiated prices are not applied, so the figure is an estimate. Codex (OpenAI) models have no price in the table: their tokens are reported as `unpricedTokens` and listed in `unpricedModels`, and the estimate is marked incomplete rather than counting them as free.
 
+## Budget
+
+`preflight budget` compares this period's spend with your plan cap, across every agent on the machine.
+
+```sh
+preflight budget set --monthly 180 --plan Gold --reset-day 1   # writes ~/.preflight/budget.json
+preflight budget                                               # status of the current period
+preflight budget report --months 3 --format md --anonymize --out usage.md
+```
+
+The plan is `{ plan, monthlyUsd, resetDay }`, with `resetDay` from 1 to 28 (default 1). `set` follows `--dry-run`. The period runs from the last reset day to today, in local days.
+
+`budget` returns the period, `spentUsd`, `remainingUsd`, `usedShare`, `todayUsd`, `dailyAllowanceUsd` (remaining divided by the days left, today included; 0 once over), `projectedUsd` (spent per elapsed day times the days in the period), `overBudget`, `projectedOverBudget`, cost by agent and model, and the same `costEstimate` as `usage`. Codex tokens have no price: they are listed as `unpricedTokens` and the estimate is marked incomplete, so the figures are a lower bound.
+
+`budget report` exports the last `--months` periods (default 3) against the cap, plus the current period by day, model and project. `--format` is `md` (default) or `csv` (one table: `period,kind,key,usd,tokens`). `--anonymize` replaces project paths with `project-1`, `project-2`, ... ordered by cost. Without `--out`, the content is returned in the result.
+
+## What-if
+
+`--what-if <from>=<to>` recomputes the window as if messages of one model had run on another. Every message whose model id starts with `<from>` is priced at the row of `<to>`. The option repeats; the first matching rule wins. `--keep-project <root>` leaves the sessions of a repository root as they are.
+
+```sh
+preflight usage --since 30d --what-if claude-opus=claude-sonnet-5-5
+preflight usage --what-if claude-opus=claude-sonnet-5-5 --keep-project ~/repos/security
+```
+
+Each message is priced again from its own token categories, so cache-write tiers, long-prompt tiers and fast mode stay right. The result adds `whatIf` with `actualUsd`, `whatIfUsd`, `savedUsd`, `savedShare` and a row per model. It is a list-price estimate that assumes the same token counts: another model would not produce identical tokens. An unknown `<to>` is an error, and models without a price are left as they are.
+
 ## Pruning
 
 `preflight prune` uses the same reader for Claude Code skill calls and proposes installed skills that were never called. It never deletes anything. No transcripts means unknown usage, and prune proposes nothing.
