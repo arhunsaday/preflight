@@ -358,3 +358,22 @@ it("does not report codex-only resources as unused from Claude Code transcripts"
   };
   expect(lint.files.some((x) => x.agent === "codex")).toBe(true);
 });
+
+it("reports MCP servers defined at user scope and again at local scope", async () => {
+  const f = await fixture();
+  await f.write(
+    join(f.home, ".claude.json"),
+    JSON.stringify({
+      mcpServers: { radar: { command: "npx" }, notion: { url: "https://x" } },
+      projects: {
+        [f.root]: { mcpServers: { radar: { command: "npx" }, own: { command: "npx" } } },
+        "/elsewhere": { mcpServers: { own: { command: "npx" } } },
+      },
+    }),
+  );
+  const twice = (await new PreflightService(f.context).doctor()).filter(
+    (x) => x.code === "mcp-duplicate",
+  );
+  expect(twice).toHaveLength(1);
+  expect(twice[0]!.message).toContain(`for ${f.root}: radar.`);
+});

@@ -38,6 +38,8 @@ export interface PluginInfo {
 export interface GlobalSetup {
   plugins: PluginInfo[];
   mcp: { name: string; from: string }[];
+  /** Servers of ~/.claude.json's local scope, by project folder. */
+  localMcp: { name: string; project: string }[];
   hooks: InjectingHook[];
   codex: { mcp: string[]; plugins: string[] };
   errors: string[];
@@ -174,6 +176,13 @@ export async function readGlobalSetup(context: Context): Promise<GlobalSetup> {
   const mcp = Object.keys(isObj(state.mcpServers) ? state.mcpServers : {}).map(
     (name) => ({ name, from: "user" }),
   );
+  const localMcp = Object.entries(
+    isObj(state.projects) ? state.projects : {},
+  ).flatMap(([project, entry]) =>
+    Object.keys(
+      isObj(entry) && isObj(entry.mcpServers) ? entry.mcpServers : {},
+    ).map((name) => ({ name, project })),
+  );
   const hooks = hooksOf(settings.hooks, "user settings");
   if (!context.globalOnly)
     for (const [name, from] of [
@@ -223,7 +232,7 @@ export async function readGlobalSetup(context: Context): Promise<GlobalSetup> {
   } catch (error) {
     errors.push(`${toml}: ${(error as Error).message}`);
   }
-  return { plugins, mcp, hooks, codex, errors };
+  return { plugins, mcp, localMcp, hooks, codex, errors };
 }
 
 export interface HookMeasurement {
@@ -406,6 +415,21 @@ export function globalFindings(
       message: `${setup.mcp.length} Claude Code MCP servers at user level; the budget is ${limits.maxMcpServers}.`,
       explanation: findingCatalog["mcp-many"]!.explanation,
       fix: "Move servers that one project uses to its .mcp.json; remove the others.",
+    });
+  const user = new Set(
+    setup.mcp.filter((m) => m.from === "user").map((m) => m.name),
+  );
+  const twice = new Map<string, string[]>();
+  for (const { name, project } of setup.localMcp)
+    if (user.has(name))
+      twice.set(project, [...(twice.get(project) ?? []), name]);
+  for (const [project, names] of twice)
+    findings.push({
+      code: "mcp-duplicate",
+      severity: "warning",
+      message: `${names.length} MCP server${names.length === 1 ? " is" : "s are"} defined at user scope and again at local scope for ${project}: ${names.sort().join(", ")}.`,
+      explanation: findingCatalog["mcp-duplicate"]!.explanation,
+      fix: `Keep one definition: claude mcp remove <name> --scope local (run in ${project}), or remove the user-scope one.`,
     });
   if (setup.codex.mcp.length > limits.maxMcpServers)
     findings.push({

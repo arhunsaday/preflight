@@ -40,6 +40,7 @@ Token figures are character estimates (characters / 4), the same as the [context
 | `startup-injection` | note | A SessionStart, UserPromptSubmit, SubagentStart or PreCompact hook (from settings or a plugin) adds its output to the context. |
 | `startup-injection-large`, `startup-injection-total` | warning | Measured SessionStart output is over the per-hook or total budget (`--measure`). |
 | `hook-failed`, `hook-duplicate` | warning | A measured hook failed or timed out; a hook is listed more than once. |
+| `mcp-duplicate` | warning | An MCP server defined at user scope and again at local scope for a folder, in `~/.claude.json`. |
 | `plugins-many`, `mcp-many` | warning | More enabled plugins or user-level MCP servers (Claude Code or Codex) than the budget. |
 | `cache-model-switch` | note or warning | Sessions that switched model mid-session, which drops the prompt cache. |
 | `cache-ttl-gap` | note or warning | Prompts sent after the cache lifetime expired. |

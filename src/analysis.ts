@@ -245,6 +245,11 @@ export const findingCatalog: Record<
     explanation:
       "A user-scope server starts in every session of every project. Project scope keeps its tools out of the others.",
   },
+  "mcp-duplicate": {
+    title: "MCP server defined twice",
+    explanation:
+      "The local-scope definition wins in that folder, so the two can drift apart: a fix made in one place leaves the other broken.",
+  },
   "mcp-processes": {
     title: "MCP processes",
     explanation:

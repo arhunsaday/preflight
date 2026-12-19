@@ -7,6 +7,10 @@ and the desktop application share one version.
 
 ## [Unreleased]
 
+### Added
+
+- Doctor: `mcp-duplicate` reports an MCP server defined at user scope and again at local scope for a folder.
+
 ## [0.2.0] - 2026-12-19
 
 ### Fixed
