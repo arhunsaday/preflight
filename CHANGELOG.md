@@ -7,6 +7,10 @@ and the desktop application share one version.
 
 ## [Unreleased]
 
+### Fixed
+
+- The icon library is a build-time dependency of the desktop app again: installing the CLI no longer downloads it.
+
 ## [0.2.1] - 2026-12-19
 
 ### Changed
