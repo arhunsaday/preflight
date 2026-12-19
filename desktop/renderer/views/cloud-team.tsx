@@ -21,6 +21,7 @@ import type { CloudOperation } from "../../../src/cloud-client";
 import { readable, type Workspace } from "../workspace";
 import { Badge, Button, Dialog, Notice } from "../components/ui";
 import { State } from "../components/state";
+import { Avatar } from "../components/avatar";
 
 const Organization = z.object({
   id: z.string(),
@@ -357,9 +358,11 @@ export function CloudTeams({ workspace: w }: { workspace: Workspace }) {
                     <TableRow key={m.id}>
                       <TableCell>
                         <div className="person-cell">
-                          <span className="avatar">
-                            {m.user.name.slice(0, 1)}
-                          </span>
+                          <Avatar
+                            kind="animals"
+                            seed={m.userId}
+                            className="avatar"
+                          />
                           <span>
                             <strong>
                               {m.user.name}

@@ -42,6 +42,7 @@ import {
 } from "./schema.js";
 import { readText } from "./transaction.js";
 import { readUsage } from "./usage.js";
+import { transcriptCacheDir } from "./transcript-cache.js";
 import {
   cacheFindings,
   collectUsageEvidence,
@@ -137,6 +138,7 @@ export async function extendedChecks(
       evidence = await collectUsageEvidence(directory, {
         days,
         gapMinutes: thresholds.cacheGapMinutes,
+        cacheDir: transcriptCacheDir(context.home),
         ...(options.now ? { now: options.now } : {}),
       });
     } catch (error) {

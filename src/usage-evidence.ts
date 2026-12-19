@@ -1,9 +1,8 @@
 import { readdir, stat } from "node:fs/promises";
-import { createReadStream } from "node:fs";
-import { createInterface } from "node:readline";
 import { createHash } from "node:crypto";
 import { basename, join } from "node:path";
 import { findingCatalog, type Finding, type UsageCounts } from "./analysis.js";
+import { readTranscript, transcriptText as text } from "./transcript-cache.js";
 
 /**
  * What the doctor reads from session transcripts, for one time window.
@@ -40,18 +39,6 @@ export interface SessionSignal {
   cacheWrite: number;
 }
 
-const text = (value: unknown): string =>
-  typeof value === "string"
-    ? value
-    : Array.isArray(value)
-      ? value.map(text).join("\n")
-      : value && typeof value === "object"
-        ? text(
-            (value as Record<string, unknown>).text ??
-              (value as Record<string, unknown>).content ??
-              "",
-          )
-        : "";
 const isInstructionFile = (path: unknown) =>
   typeof path === "string" && basename(path) === "CLAUDE.md";
 const hookTag =
@@ -65,7 +52,13 @@ const commandTag = /<command-name>\/?([^<\s]+)<\/command-name>/g;
  */
 export async function collectUsageEvidence(
   directory: string,
-  options: { days: number; gapMinutes: number; now?: Date },
+  options: {
+    days: number;
+    gapMinutes: number;
+    now?: Date;
+    /** Where slim copies of the transcripts are cached; none when absent. */
+    cacheDir?: string;
+  },
 ): Promise<UsageEvidence> {
   const now = options.now ?? new Date();
   const since = new Date(now.getTime() - options.days * 86400000);
@@ -85,20 +78,9 @@ export async function collectUsageEvidence(
     const seenUsage = new Map<string, number[]>();
     let lastModel: string | null = null;
     let lastReply = 0;
-    const lines = createInterface({
-      input: createReadStream(path),
-      crlfDelay: Infinity,
-    });
-    for await (const line of lines) {
-      if (!line.trim()) continue;
-      let row: Record<string, unknown>;
-      try {
-        row = JSON.parse(line);
-      } catch {
-        invalidLines++;
-        continue;
-      }
-      if (!row || typeof row !== "object") continue;
+    const transcript = await readTranscript(path, options.cacheDir);
+    invalidLines += transcript.invalid;
+    for (const row of transcript.records) {
       const at = typeof row.timestamp === "string" ? Date.parse(row.timestamp) : NaN;
       if (Number.isFinite(at) && at < since.getTime()) continue;
       const id = typeof row.sessionId === "string" ? row.sessionId : fallback;
@@ -126,21 +108,15 @@ export async function collectUsageEvidence(
       const project = signal.project;
       const message = (row.message ?? {}) as Record<string, unknown>;
       const content = Array.isArray(message.content) ? message.content : [];
-      const hook = (output: string) => {
+      const digest = (value: string) => {
         signal!.promptHookOutputs++;
-        signal!.hooks.add(createHash("sha1").update(output).digest("hex"));
+        signal!.hooks.add(value);
       };
+      const hook = (output: string) =>
+        digest(createHash("sha1").update(output).digest("hex"));
       // UserPromptSubmit output: a hook attachment, or the legacy tag.
       const attachment = row.attachment as Record<string, unknown> | undefined;
-      const event = [
-        row.hookEvent,
-        row.hookEventName,
-        attachment?.hookEvent,
-        attachment?.hookEventName,
-        attachment?.hookName,
-      ].find((v) => typeof v === "string") as string | undefined;
-      if (event && /UserPromptSubmit/.test(event))
-        hook(text(attachment?.content ?? row.content ?? attachment ?? ""));
+      if (typeof row.promptHookDigest === "string") digest(row.promptHookDigest);
       // A subagent writes into its parent's session; its model and timing
       // are not the main conversation's cache.
       const main = row.isSidechain !== true;

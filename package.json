@@ -97,6 +97,7 @@
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20260923.1",
     "@eslint/js": "^9.36.0",
+    "@originkit/avatars": "^0.3.0",
     "@playwright/test": "^1.63.0",
     "@resvg/resvg-js": "^2.6.2",
     "@solar-icons/react": "^2.8.0",

@@ -43,7 +43,8 @@ import type { Icon } from "@solar-icons/react/lib/types";
 import { useWorkspace, availableResources } from "./workspace";
 import { useTheme } from "./theme";
 import { UpdateBanner } from "./components/update-banner";
-import { initials, isTyping, plural } from "./format";
+import { isTyping, plural } from "./format";
+import { Avatar } from "./components/avatar";
 import { Overview } from "./views/overview";
 import { Resources } from "./views/resources";
 import {
@@ -470,7 +471,11 @@ export function App() {
         </div>
         <div className="ws-switcher">
           <span className="ws-avatar" aria-hidden="true">
-            {global ? <GlobalIcon size={16} /> : initials(active?.name ?? "?")}
+            {global ? (
+              <GlobalIcon size={16} />
+            ) : (
+              <Avatar kind="glyphs" seed={active?.id ?? "project"} />
+            )}
           </span>
           <span className="ws-text">
             <strong>{global ? "Global" : (active?.name ?? "Project")}</strong>
@@ -548,7 +553,7 @@ export function App() {
               aria-hidden="true"
             >
               {account?.connected && account.user ? (
-                initials(account.user.name)
+                <Avatar kind="animals" seed={account.user.id} />
               ) : (
                 <UserCircleIcon size={16} />
               )}
@@ -592,6 +597,16 @@ export function App() {
             <h1>{current.label}</h1>
           </nav>
           <div className="toolbar-actions">
+            <span className="sync-state">
+              {w.busy ? (
+                <Busy label={w.busy} />
+              ) : (
+                <span className="saved-state">
+                  <i aria-hidden="true" />
+                  Up to date
+                </span>
+              )}
+            </span>
             <button
               className="toolbar-search"
               aria-label="Search (top bar)"
@@ -602,14 +617,6 @@ export function App() {
               <span>Search</span>
               <Kbd keys={["mod", "K"]} />
             </button>
-            {w.busy ? (
-              <Busy label={w.busy} />
-            ) : (
-              <span className="saved-state">
-                <i aria-hidden="true" />
-                Up to date
-              </span>
-            )}
             <Button
               variant="ghost"
               aria-label={`Theme: ${theme}. Switch theme`}

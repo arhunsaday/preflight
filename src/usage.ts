@@ -9,14 +9,18 @@
 //   token_count events carry cumulative totals; each change is one step, dated
 //   by its own line, so a long session spreads over the days it ran.
 // Transcripts are read locally. Nothing is sent anywhere.
-import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { readFile, readdir, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
-import { createInterface } from "node:readline";
 import { zstdDecompressSync } from "node:zlib";
 import prices from "./data/prices.json" with { type: "json" };
 import type { Resource } from "./schema.js";
+import {
+  guardResult,
+  readTranscript,
+  transcriptCacheDir,
+} from "./transcript-cache.js";
 
 export type UsageAgent = "claude-code" | "codex";
 export const usageGroupings = [
@@ -361,8 +365,6 @@ const blankQuality = (): Quality => ({
 });
 const searchTools = new Set(["Grep", "Glob"]);
 const editTools = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
-const guardResult =
-  /^(Permission for this action was denied|Permission to use .+ has been denied|The user doesn't want to proceed|<tool_use_error>Blocked:|\w+:\S+ hook error)/;
 const resultText = (content: unknown): string =>
   typeof content === "string"
     ? content
@@ -417,23 +419,20 @@ class Collector {
   }
 }
 
-async function readClaude(dir: string, after: number, c: Collector) {
+async function readClaude(
+  dir: string,
+  after: number,
+  c: Collector,
+  cacheDir: string | undefined,
+) {
   const files = await walk(dir, (n) => n.endsWith(".jsonl"), after);
   const best = new Map<string, { row: Row; output: number }>();
   for (const file of files) {
     c.files++;
-    const lines = createInterface({
-      input: createReadStream(file),
-      crlfDelay: Infinity,
-    });
-    for await (const line of lines) {
-      if (!line.trim()) continue;
-      c.lines++;
-      const d = parse(line);
-      if (!d) {
-        c.invalidLines++;
-        continue;
-      }
+    const transcript = await readTranscript(file, cacheDir);
+    c.lines += transcript.lines;
+    c.invalidLines += transcript.invalid + transcript.odd;
+    for (const d of transcript.records) {
       const message = d.message as
         | { id?: unknown; model?: unknown; usage?: RawUsage; content?: unknown }
         | undefined;
@@ -707,7 +706,12 @@ export async function readUsage(
     sources.push({
       agent: "claude-code",
       directory,
-      files: await readClaude(directory, after, c),
+      files: await readClaude(
+        directory,
+        after,
+        c,
+        transcriptCacheDir(home),
+      ),
     });
   }
   if (agent !== "claude-code") {

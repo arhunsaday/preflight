@@ -48,18 +48,6 @@ export function humanize(code: string) {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** Initials for an avatar: "Ada Lovelace" → "AL". */
-export function initials(name: string) {
-  return (
-    name
-      .split(/[\s@._-]+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]!.toUpperCase())
-      .join("") || "?"
-  );
-}
-
 /** True while the user is typing, so single-key shortcuts stay out of the way. */
 export function isTyping(target: EventTarget | null) {
   const element = target as HTMLElement | null;

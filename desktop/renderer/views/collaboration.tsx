@@ -30,7 +30,8 @@ import {
 } from "@solar-icons/react/bold-duotone";
 import type { Workspace } from "../workspace";
 import { Badge, Button, Notice } from "../components/ui";
-import { initials, plural, relativeTime } from "../format";
+import { plural, relativeTime } from "../format";
+import { Avatar } from "../components/avatar";
 const HostedShare = z.object({
   code: z.string(),
   url: z.string().url(),
@@ -439,10 +440,6 @@ export function Account({ workspace: w }: { workspace: Workspace }) {
           </details>
         </div>
       )}
-      <Notice>
-        Accounts and teams use Clerk; Preflight API tokens expire after 90 days
-        without use. Manage them with preflight auth tokens.
-      </Notice>
     </div>
   );
 }
@@ -511,7 +508,11 @@ export function Team({ workspace: w }: { workspace: Workspace }) {
             {team?.members.map((member, i) => (
               <TableRow key={`${member.email}-${i}`}>
                 <TableCell>
-                  <span className="avatar">{initials(member.name)}</span>
+                  <Avatar
+                    kind="animals"
+                    seed={member.email || member.name}
+                    className="avatar"
+                  />
                   {member.name}
                 </TableCell>
                 <TableCell>{member.email}</TableCell>

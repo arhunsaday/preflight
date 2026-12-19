@@ -49,6 +49,7 @@ import {
 import { Badge, Button, Json, Notice } from "../components/ui";
 import { State } from "../components/state";
 import { ReflectPanel } from "./reflect";
+import { Avatar } from "../components/avatar";
 
 export function Projects({ workspace: w }: { workspace: Workspace }) {
   const projects = w.state?.projects ?? [];
@@ -79,9 +80,7 @@ export function Projects({ workspace: w }: { workspace: Workspace }) {
                 className={`project-item ${current ? "active" : ""}`}
                 key={p.id}
               >
-                <div className="project-icon">
-                  <FolderOpenIcon size={22} />
-                </div>
+                <Avatar kind="glyphs" seed={p.id} className="project-icon" />
                 <div>
                   <h3>
                     {p.name} {current && <Badge tone="green">Active</Badge>}
