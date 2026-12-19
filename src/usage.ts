@@ -126,7 +126,11 @@ interface PriceRow {
 const priceTable = prices.models as Record<string, PriceRow>;
 const prefixes = Object.keys(priceTable).sort((a, b) => b.length - a.length);
 export const priceFor = (model: string) => {
-  const key = prefixes.find((p) => model.startsWith(p));
+  // The prefix must end a version: claude-fable-5-2 prices claude-fable-5-2-…
+  // but not the dated Fable 5 id claude-fable-5-20260801.
+  const key = prefixes.find(
+    (p) => model.startsWith(p) && !/\d/.test(model[p.length] ?? ""),
+  );
   return key ? priceTable[key]! : undefined;
 };
 export const priceSource = {

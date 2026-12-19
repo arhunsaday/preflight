@@ -1,11 +1,13 @@
 {
   "$comment": "List prices in USD per million tokens. The longest model-id prefix that matches prices a row. cacheWrite multipliers apply to the input price (5 minute and 1 hour writes); fast mode multiplies every category. Costs computed from this table are estimates: they ignore batch, data residency, discounts and plans. OpenAI (Codex) models are not priced here, so their tokens are reported as unpriced, not free.",
   "source": "https://platform.claude.com/docs/en/about-claude/pricing",
-  "retrieved": "2026-11-04",
+  "retrieved": "2026-12-19",
   "currency": "USD",
   "cacheWrite": { "5m": 1.25, "1h": 2 },
   "fastMultiplier": 2,
   "models": {
+    "claude-fable-5-2": { "input": 8, "output": 40, "cacheRead": 0.2 },
+    "claude-mythos-5-2": { "input": 8, "output": 40, "cacheRead": 0.2 },
     "claude-fable-5-1": { "input": 10, "output": 50, "cacheRead": 0.25 },
     "claude-mythos-5-1": { "input": 10, "output": 50, "cacheRead": 0.25 },
     "claude-fable-5": { "input": 10, "output": 50, "cacheRead": 1 },

@@ -276,6 +276,20 @@ it("prices cache writes, long prompts and fast mode from the price table", () =>
   expect(priceUsage({ input_tokens: 5 }, "mystery").unpricedTokens).toBe(5);
 });
 
+it("prices Fable 5.2 and Mythos 5.2 from their own rows, not the Fable 5 prefix", () => {
+  for (const model of ["claude-fable-5-2", "claude-mythos-5-2-20261201"]) {
+    const priced = priceUsage(
+      { input_tokens: 1e6, output_tokens: 1e6, cache_read_input_tokens: 1e6 },
+      model,
+    );
+    expect(priced.cost).toBeCloseTo(8 + 40 + 0.2, 9);
+  }
+  // The older generation keeps its own prices.
+  expect(
+    priceUsage({ cache_read_input_tokens: 1e6 }, "claude-fable-5-20260801").cost,
+  ).toBeCloseTo(1, 9);
+});
+
 it("parses windows and resolves repository roots without running git", async () => {
   expect(parseSince("1d", now)).toBe("2026-11-04");
   expect(parseSince("30d", now)).toBe("2026-10-06");
