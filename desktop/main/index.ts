@@ -8,6 +8,7 @@ import {
   clipboard,
   nativeTheme,
 } from "electron";
+import { installBudgetGauge } from "./budget-tray.js";
 import { installMenu } from "./menu.js";
 import { installUpdater } from "./updater.js";
 import { cloudRequest, CloudOperation } from "../../src/cloud-client.js";
@@ -175,7 +176,13 @@ async function boot() {
   if (process.env.PREFLIGHT_DESKTOP_TEST_ROOT)
     await controller.addProject(process.env.PREFLIGHT_DESKTOP_TEST_ROOT);
   handle("state", () => controller.publicState());
-  handle("snapshot", () => controller.snapshot());
+  const budgetGauge = installBudgetGauge(controller, () => window);
+  handle("snapshot", async () => {
+    const snapshot = await controller.snapshot();
+    void budgetGauge.refresh(60_000);
+    return snapshot;
+  });
+  handle("budget", () => budgetGauge.current());
   handle("prepare", (args) => controller.prepare(args));
   handle("confirm", (receipt) => controller.confirm(z.uuid().parse(receipt)));
   handle("selectGlobal", () => controller.selectGlobal());

@@ -43,6 +43,7 @@ import type { Icon } from "@solar-icons/react/lib/types";
 import { useWorkspace, availableResources } from "./workspace";
 import { useTheme } from "./theme";
 import { UpdateBanner } from "./components/update-banner";
+import { BudgetStatusItem } from "./components/budget-gauge";
 import { isTyping, plural } from "./format";
 import { Avatar } from "./components/avatar";
 import { Overview } from "./views/overview";
@@ -792,6 +793,7 @@ export function App() {
                     : "doctor: clear"}
             </span>
           )}
+          <BudgetStatusItem />
           {w.snapshot && !w.snapshot.writable && (
             <span
               className="status-warn"

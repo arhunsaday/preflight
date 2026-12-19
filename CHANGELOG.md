@@ -7,6 +7,11 @@ and the desktop application share one version.
 
 ## [Unreleased]
 
+### Added
+
+- `reflect` prices sessions: the 10 costliest sessions with their likely reason (context size at the 90th percentile, no `/clear` or `/compact`, subagent share of cost, idle gaps that broke the prompt cache), the share of spend they took, and lesson drafts with thresholds taken from your own sessions. Shown in the text output and in the desktop Reflect view.
+- Desktop: budget gauge. This month's spend against the plan shows in the status bar and, on macOS, in the menu bar, with a notification at 80% and at 100% of the plan once for each period.
+
 ### Fixed
 
 - The icon library is a build-time dependency of the desktop app again: installing the CLI no longer downloads it.

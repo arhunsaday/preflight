@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import {
+  access,
   readFile,
   realpath,
   stat,
@@ -10,6 +11,13 @@ import {
 import { dirname, basename, join } from "node:path";
 import { z } from "zod";
 import type { Context } from "../../src/adapters.js";
+import {
+  alertLevel,
+  gaugeFrom,
+  type BudgetAlertLevel,
+  type BudgetGauge,
+} from "../budget-gauge.js";
+import type { BudgetStatus } from "../../src/budget.js";
 import type { DesktopState, Prepared, Team, Account } from "../protocol.js";
 const Member = z.object({
   name: z.string().trim().min(1).max(100),
@@ -37,6 +45,13 @@ const Settings = z.object({
   preferences: z
     .object({ readTranscripts: z.boolean().default(true) })
     .default({ readTranscripts: true }),
+  /** The last budget alert sent, so a period alerts once at each level. */
+  budgetAlert: z
+    .object({
+      period: z.string(),
+      level: z.union([z.literal(80), z.literal(100)]),
+    })
+    .optional(),
   account: z
     .object({
       service: z.string(),
@@ -340,6 +355,42 @@ export class DesktopController {
         this.context(),
       ),
     );
+  }
+  /**
+   * The month's spend against the plan, read in the engine worker without
+   * taking the operation lock. `alert` is set once for each level (80%, 100%)
+   * a period crosses; null without a plan or with transcripts turned off.
+   */
+  async budget(): Promise<{
+    gauge: BudgetGauge;
+    alert: BudgetAlertLevel | null;
+  } | null> {
+    if (!this.settings.preferences.readTranscripts) return null;
+    // HOME/.preflight/budget.json, as budgetPath in src/budget.ts.
+    try {
+      await access(join(this.home, ".preflight", "budget.json"));
+    } catch {
+      return null;
+    }
+    const gauge = gaugeFrom(
+      (await this.engine(["budget"], {
+        root: join(this.home, ".preflight", "global"),
+        home: this.home,
+        globalOnly: true,
+      })) as BudgetStatus,
+    );
+    const level = alertLevel(gauge, this.settings.budgetAlert);
+    if (!level) return { gauge, alert: null };
+    try {
+      await this.exclusive(async () => {
+        this.settings.budgetAlert = { period: gauge.periodStart, level };
+        await this.save();
+      });
+    } catch {
+      // Another operation holds the lock: alert at the next refresh.
+      return { gauge, alert: null };
+    }
+    return { gauge, alert: level };
   }
   async setPreferences(value: unknown) {
     return this.exclusive(async () => {

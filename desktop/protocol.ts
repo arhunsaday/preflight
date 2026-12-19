@@ -9,6 +9,7 @@ import type { BenchResult } from "../src/bench.js";
 import type { ArenaReport } from "../src/bench-arena.js";
 import type { UpdateState } from "./updates.js";
 import type { DoctorExtras } from "../src/doctor.js";
+import type { BudgetGauge } from "./budget-gauge.js";
 import type { InstructionsReport } from "../src/instructions.js";
 export interface Project {
   id: string;
@@ -168,6 +169,9 @@ export interface DesktopApi {
   installUpdate(): Promise<void>;
   dismissUpdate(): Promise<void>;
   onUpdate(listener: (state: UpdateState) => void): () => void;
+  /** The month's spend against the plan; null without a plan. */
+  budget(): Promise<BudgetGauge | null>;
+  onBudget(listener: (gauge: BudgetGauge | null) => void): () => void;
 }
 declare global {
   interface Window {
