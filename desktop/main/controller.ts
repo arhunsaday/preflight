@@ -19,6 +19,7 @@ import {
 } from "../budget-gauge.js";
 import type { BudgetStatus } from "../../src/budget.js";
 import type { DesktopState, Prepared, Team, Account } from "../protocol.js";
+import { searchSources, usageWindows } from "../protocol.js";
 const Member = z.object({
   name: z.string().trim().min(1).max(100),
   email: z.email(),
@@ -27,6 +28,17 @@ const Member = z.object({
 export const TeamSchema = z.object({
   name: z.string().trim().min(1).max(100),
   members: z.array(Member).max(100),
+});
+/** Every preference has a default, so older settings files stay valid. */
+const PreferencesSchema = z.object({
+  readTranscripts: z.boolean().default(true),
+  usageDays: z
+    .union(usageWindows.map((days) => z.literal(days)))
+    .default(30),
+  menuBarGauge: z.boolean().default(true),
+  budgetAlerts: z.boolean().default(true),
+  autoUpdate: z.boolean().default(true),
+  searchSource: z.enum(searchSources).default("all"),
 });
 const Settings = z.object({
   version: z.literal(1),
@@ -41,10 +53,7 @@ const Settings = z.object({
   activeProjectId: z.string().nullable(),
   workspace: z.enum(["global", "project"]).optional(),
   team: TeamSchema,
-  /** Reading local transcripts is on unless the person turns it off. */
-  preferences: z
-    .object({ readTranscripts: z.boolean().default(true) })
-    .default({ readTranscripts: true }),
+  preferences: PreferencesSchema.prefault({}),
   /** The last budget alert sent, so a period alerts once at each level. */
   budgetAlert: z
     .object({
@@ -207,7 +216,7 @@ export class DesktopController {
     projects: [],
     activeProjectId: null,
     team: { name: "My team", members: [] },
-    preferences: { readTranscripts: true },
+    preferences: PreferencesSchema.parse({}),
     account: null,
   };
   private receipts = new Map<string, Receipt>();
@@ -350,6 +359,8 @@ export class DesktopController {
       [
         "@snapshot",
         ...(part === "quick" ? ["--quick"] : []),
+        "--usage-days",
+        String(this.settings.preferences.usageDays),
         ...(this.settings.preferences.readTranscripts
           ? []
           : ["--no-transcripts"]),
@@ -393,14 +404,14 @@ export class DesktopController {
     }
     return { gauge, alert: level };
   }
+  preferences() {
+    return this.settings.preferences;
+  }
   async setPreferences(value: unknown) {
     return this.exclusive(async () => {
-      this.settings.preferences = Settings.shape.preferences.parse({
+      this.settings.preferences = PreferencesSchema.parse({
         ...this.settings.preferences,
-        ...z
-          .object({ readTranscripts: z.boolean().optional() })
-          .strict()
-          .parse(value),
+        ...PreferencesSchema.partial().strict().parse(value),
       });
       await this.save();
       return this.publicState();

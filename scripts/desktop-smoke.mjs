@@ -801,6 +801,20 @@ try {
     .click();
   await page.locator(".reflect .badge", { hasText: "Helped" }).waitFor();
   await page.screenshot({ path: join(temporary, "reflect.png") });
+  await navigate("Settings");
+  const gaugeSwitch = page.getByRole("switch", {
+    name: "Show the budget in the menu bar",
+  });
+  assert.equal(await gaugeSwitch.getAttribute("aria-checked"), "true");
+  await gaugeSwitch.click();
+  await page
+    .locator(
+      '[role="switch"][aria-label="Show the budget in the menu bar"][aria-checked="false"]',
+    )
+    .waitFor();
+  await page.waitForTimeout(1500);
+  assert.equal(await gaugeSwitch.getAttribute("aria-checked"), "false");
+  await page.screenshot({ path: join(temporary, "settings.png") });
   await navigate("Discover resources");
   // Online search is the default and runs as you type.
   await page

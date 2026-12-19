@@ -34,6 +34,7 @@ import {
   SparklesIcon,
   StethoscopeIcon,
   SunIcon,
+  SettingsIcon,
   Tuning2Icon,
   UserCircleIcon,
   UsersGroupRoundedIcon,
@@ -42,6 +43,7 @@ import {
 import type { Icon } from "@solar-icons/react/lib/types";
 import { useWorkspace, availableResources } from "./workspace";
 import { useTheme } from "./theme";
+import { Settings } from "./views/settings";
 import { UpdateBanner } from "./components/update-banner";
 import { BudgetStatusItem } from "./components/budget-gauge";
 import { isTyping, plural } from "./format";
@@ -158,7 +160,7 @@ const shortcuts: [string, string[]][] = [
 
 export function App() {
   const w = useWorkspace();
-  const { theme, cycle } = useTheme();
+  const { theme, setTheme, cycle } = useTheme();
   const [view, setView] = useState(() =>
       onboarded() ? "overview" : "welcome",
     ),
@@ -259,6 +261,7 @@ export function App() {
           count: w.state?.projects.length ?? 0,
         },
         { id: "activity", label: "Activity", icon: HistoryIcon },
+        { id: "settings", label: "Settings", icon: SettingsIcon },
         {
           id: "console",
           label: "Command console",
@@ -699,6 +702,8 @@ export function App() {
             <Projects workspace={w} />
           ) : view === "account" ? (
             <Account workspace={w} />
+          ) : view === "settings" ? (
+            <Settings workspace={w} theme={theme} setTheme={setTheme} />
           ) : view === "team" ? (
             <Team key={w.state?.team.name} workspace={w} />
           ) : !w.snapshot ? (

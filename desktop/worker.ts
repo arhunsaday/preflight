@@ -20,6 +20,7 @@ try {
       ? await snapshot(context, {
           transcripts: !args.includes("--no-transcripts"),
           quick: args.includes("--quick"),
+          usageDays: Number(args[args.indexOf("--usage-days") + 1]) || 30,
         })
       : await execute(args, context);
   process.stdout.write(JSON.stringify({ ok: true, value: value ?? null }));

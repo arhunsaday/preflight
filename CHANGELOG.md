@@ -7,6 +7,10 @@ and the desktop application share one version.
 
 ## [Unreleased]
 
+### Added
+
+- Desktop: a Settings view (sidebar, or ⌘,) for the theme, opening at login, automatic update checks, transcript reading, the usage window (7, 30 or 90 days), the budget plan, the menu bar gauge, budget notifications and the default Discover source.
+
 ## [0.3.0] - 2026-12-19
 
 ### Added

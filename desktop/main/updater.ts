@@ -105,10 +105,13 @@ export function installUpdater(
   return {
     /** Menu item: always visible feedback. */
     checkNow: () => void check(true),
-    /** Quiet check shortly after start, then every six hours. */
-    start: () => {
-      setTimeout(() => void check(false), 10000).unref();
-      setInterval(() => void check(false), 6 * 3600 * 1000).unref();
+    /** Quiet check shortly after start, then every six hours, when enabled. */
+    start: (enabled: () => boolean) => {
+      const quiet = () => {
+        if (enabled()) void check(false);
+      };
+      setTimeout(quiet, 10000).unref();
+      setInterval(quiet, 6 * 3600 * 1000).unref();
     },
   };
 }

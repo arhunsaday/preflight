@@ -54,7 +54,7 @@ async function permissionMode(context: Context) {
 
 export async function snapshot(
   context: Context,
-  options: { transcripts?: boolean; quick?: boolean } = {},
+  options: { transcripts?: boolean; quick?: boolean; usageDays?: number } = {},
 ): Promise<Snapshot> {
   // A quick snapshot skips the transcripts; the full one follows it.
   const transcripts = !options.quick && (options.transcripts ?? true);
@@ -146,7 +146,7 @@ export async function snapshot(
       async () =>
         transcripts
           ? ((await execute(
-              ["usage", "--since", "30d"],
+              ["usage", "--since", `${options.usageDays ?? 30}d`],
               context,
             )) as Snapshot["usage"])
           : null,

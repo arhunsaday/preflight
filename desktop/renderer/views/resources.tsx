@@ -82,7 +82,9 @@ export function Resources({
   const listRef = useRef<HTMLDivElement>(null);
   const global = w.state?.workspace === "global";
   const [kind, setKind] = useState(type ?? "all");
-  const [source, setSource] = useState("all");
+  const [source, setSource] = useState<string>(
+    w.state?.preferences.searchSource ?? "all",
+  );
   const [repository, setRepository] = useState("vercel-labs/agent-skills");
   const [channel, setChannel] = useState("online");
   const [searching, setSearching] = useState(false);

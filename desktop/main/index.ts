@@ -176,7 +176,11 @@ async function boot() {
   if (process.env.PREFLIGHT_DESKTOP_TEST_ROOT)
     await controller.addProject(process.env.PREFLIGHT_DESKTOP_TEST_ROOT);
   handle("state", () => controller.publicState());
-  const budgetGauge = installBudgetGauge(controller, () => window);
+  const budgetGauge = installBudgetGauge(
+    controller,
+    () => window,
+    () => controller.preferences(),
+  );
   handle("snapshot", async (part) => {
     const snapshot = await controller.snapshot(
       z.enum(["quick", "full"]).parse(part),
@@ -199,7 +203,16 @@ async function boot() {
       ? controller.addProject(selected.filePaths[0])
       : controller.publicState();
   });
-  handle("preferences", (value) => controller.setPreferences(value));
+  handle("preferences", async (value) => {
+    const state = await controller.setPreferences(value);
+    budgetGauge.render();
+    return state;
+  });
+  handle("loginItem", (open) => {
+    if (open !== undefined)
+      app.setLoginItemSettings({ openAtLogin: z.boolean().parse(open) });
+    return app.getLoginItemSettings().openAtLogin;
+  });
   handle("team", (value) =>
     controller.updateTeam(value as Parameters<typeof controller.updateTeam>[0]),
   );
@@ -388,7 +401,7 @@ async function boot() {
       window.webContents.send("preflight:command", command);
   }, updater.checkNow);
   await createWindow();
-  updater.start();
+  updater.start(() => controller.preferences().autoUpdate);
 }
 void app
   .whenReady()

@@ -41,9 +41,28 @@ export interface DesktopState {
   preferences: Preferences;
   account: Account;
 }
+export const searchSources = [
+  "all",
+  "mcp-registry",
+  "claude-marketplaces",
+  "github-search",
+  "gemini-extensions",
+  "skills.sh",
+] as const;
+export const usageWindows = [7, 30, 90] as const;
 export interface Preferences {
   /** Read local Claude Code and Codex transcripts for usage. Nothing is uploaded. */
   readTranscripts: boolean;
+  /** Days of history the Usage view measures. */
+  usageDays: (typeof usageWindows)[number];
+  /** Show the month's spend against the plan in the macOS menu bar. */
+  menuBarGauge: boolean;
+  /** Notify at 80% and 100% of the plan. */
+  budgetAlerts: boolean;
+  /** Check for updates in the background. */
+  autoUpdate: boolean;
+  /** Where Discover searches first. */
+  searchSource: (typeof searchSources)[number];
 }
 /** A content source the catalogue and loadouts come from. */
 export interface SourceSummary {
@@ -129,6 +148,7 @@ export const desktopViews = [
   "instructions",
   "context",
   "console",
+  "settings",
 ] as const;
 export type DesktopCommand =
   | "palette"
@@ -148,6 +168,8 @@ export interface DesktopApi {
   confirm(receipt: string): Promise<unknown>;
   team(value: Team): Promise<DesktopState>;
   preferences(value: Partial<Preferences>): Promise<DesktopState>;
+  /** Whether the app opens at login; sets it first when `open` is given. */
+  loginItem(open?: boolean): Promise<boolean>;
   beginSignIn(service: string): Promise<{
     id: string;
     verificationUri: string;

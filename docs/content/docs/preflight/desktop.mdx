@@ -63,6 +63,24 @@ To regenerate the app icons after a change to `assets/brand/icon.svg`, run
 themes, run `npm run desktop:build`, then
 `xvfb-run -a node scripts/desktop-captures.mjs <folder>`.
 
+## Settings
+
+Open **Settings** in the sidebar, or press <kbd>⌘,</kbd> (<kbd>Ctrl+,</kbd> on Windows and Linux).
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| Theme | System | System, light or dark, kept on this device. |
+| Open at login | Off | Starts Preflight when you log in, so the menu bar gauge is always there. |
+| Check for updates automatically | On | Checks shortly after launch and every six hours. **Check for Updates…** in the app menu works either way. |
+| Read conversation transcripts | On | Reads `~/.claude/projects` and `~/.codex/sessions` locally for usage, budget and transcript-based doctor findings. |
+| Usage window | 30 days | How far back the Usage view measures: 7, 30 or 90 days. |
+| Plan, monthly budget, reset day | none | Writes `~/.preflight/budget.json` through the review dialog, like `preflight budget set`. |
+| Show in the menu bar | On | The budget gauge in the macOS menu bar. |
+| Notify at 80% and 100% | On | One notification per level and budget period. |
+| Default search source | All sources | Where **Discover resources** searches first. |
+
+Preferences live in the desktop settings file next to the projects list; older files get the defaults above.
+
 ## Security model
 
 - The renderer has no Node access; a sandboxed preload exposes explicit methods.

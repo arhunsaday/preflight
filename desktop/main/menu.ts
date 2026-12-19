@@ -34,6 +34,8 @@ export function installMenu(
               { role: "about" },
               updates,
               { type: "separator" },
+              command("Settings…", "CmdOrCtrl+,", "navigate:settings"),
+              { type: "separator" },
               { role: "hide" },
               { role: "hideOthers" },
               { role: "unhide" },
@@ -48,6 +50,9 @@ export function installMenu(
       submenu: [
         command("Open Project…", "CmdOrCtrl+O", "open-project"),
         command("Global Configuration", "CmdOrCtrl+Shift+G", "global"),
+        ...(mac
+          ? []
+          : [command("Settings…", "CmdOrCtrl+,", "navigate:settings")]),
         { type: "separator" },
         mac ? { role: "close" } : { role: "quit" },
       ],

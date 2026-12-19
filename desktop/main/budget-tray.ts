@@ -2,6 +2,7 @@ import { Notification, Tray, nativeImage } from "electron";
 import type { BrowserWindow } from "electron";
 import { alertText, gaugeLabel, type BudgetGauge } from "../budget-gauge.js";
 import type { DesktopController } from "./controller.js";
+import type { Preferences } from "../protocol.js";
 
 const REFRESH_MS = 15 * 60_000;
 
@@ -13,6 +14,7 @@ const REFRESH_MS = 15 * 60_000;
 export function installBudgetGauge(
   controller: DesktopController,
   window: () => BrowserWindow | undefined,
+  preferences: () => Preferences,
 ) {
   let gauge: BudgetGauge | null = null;
   let tray: Tray | null = null;
@@ -25,7 +27,7 @@ export function installBudgetGauge(
     w.focus();
   };
   const render = () => {
-    if (process.platform === "darwin" && gauge) {
+    if (process.platform === "darwin" && gauge && preferences().menuBarGauge) {
       tray ??= new Tray(nativeImage.createEmpty());
       tray.setTitle(gaugeLabel(gauge));
       tray.setToolTip(
@@ -50,7 +52,11 @@ export function installBudgetGauge(
       const result = await controller.budget();
       gauge = result?.gauge ?? null;
       render();
-      if (result?.alert && Notification.isSupported()) {
+      if (
+        result?.alert &&
+        preferences().budgetAlerts &&
+        Notification.isSupported()
+      ) {
         const { title, body } = alertText(result.gauge, result.alert);
         const note = new Notification({ title, body });
         note.on("click", show);
@@ -64,5 +70,5 @@ export function installBudgetGauge(
   };
   const timer = setInterval(() => void refresh(), REFRESH_MS);
   timer.unref();
-  return { refresh, current: () => gauge };
+  return { refresh, render, current: () => gauge };
 }

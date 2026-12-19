@@ -12,6 +12,7 @@ const api: DesktopApi = {
   confirm: (receipt) => ipcRenderer.invoke("preflight:confirm", receipt),
   team: (value) => ipcRenderer.invoke("preflight:team", value),
   preferences: (value) => ipcRenderer.invoke("preflight:preferences", value),
+  loginItem: (open) => ipcRenderer.invoke("preflight:loginItem", open),
   beginSignIn: (service) =>
     ipcRenderer.invoke("preflight:beginSignIn", service),
   pollSignIn: (id) => ipcRenderer.invoke("preflight:pollSignIn", id),
