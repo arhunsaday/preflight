@@ -1,4 +1,8 @@
-import { CheckCircle2, Copy, ExternalLink } from "lucide-react";
+import {
+  CheckCircleIcon,
+  CopyIcon,
+  SquareArrowRightUpIcon,
+} from "@solar-icons/react/bold-duotone";
 import type { Workspace } from "../workspace";
 import { Button, Dialog, Json } from "./ui";
 
@@ -31,7 +35,7 @@ export function OutcomeDialog({ workspace: w }: { workspace: Workspace }) {
       <div className="dialog-body">
         {outcome?.applied && (
           <div className="result-summary">
-            <CheckCircle2 size={22} />
+            <CheckCircleIcon size={22} />
             <div>
               <strong>{w.describe(outcome.args)}</strong>
               <span className="path">preflight {outcome.args[0]}</span>
@@ -50,11 +54,11 @@ export function OutcomeDialog({ workspace: w }: { workspace: Workspace }) {
                     .then(() => w.notify("Link copied"))
                 }
               >
-                <Copy size={14} />
+                <CopyIcon size={14} />
                 Copy link
               </Button>
               <Button onClick={() => void window.preflight.openExternal(url)}>
-                <ExternalLink size={14} />
+                <SquareArrowRightUpIcon size={14} />
                 Open share
               </Button>
             </div>
@@ -78,7 +82,7 @@ export function OutcomeDialog({ workspace: w }: { workspace: Workspace }) {
               .then(() => w.notify("Result copied"))
           }
         >
-          <Copy size={14} />
+          <CopyIcon size={14} />
           Copy JSON
         </Button>
         <Button variant="primary" autoFocus onClick={close}>

@@ -7,7 +7,14 @@ and the desktop application share one version.
 
 ## [Unreleased]
 
+### Changed
+
+- Desktop: duotone icons (Solar, Bold Duotone) replace the line icons in the navigation, the resource types and the views.
+- Desktop: a simpler interface. The sentences under titles, cards and stats are gone, zero counts are hidden in the sidebar, the top bar drops the configuration path, the status bar keeps the project, the profile and the doctor summary, numbers use the interface font, corners are rounder, and doctor findings show paths from `~`.
+
 ### Added
+
+- Desktop: a Search button with the ⌘K hint in the top bar opens the command palette.
 
 - Doctor: `mcp-duplicate` reports an MCP server defined at user scope and again at local scope for a folder.
 

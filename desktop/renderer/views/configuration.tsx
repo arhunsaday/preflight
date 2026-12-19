@@ -10,36 +10,42 @@ import { Input } from "../components/ui/input";
 import { NativeSelect } from "../components/ui/native-select";
 import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group";
 import { useEffect, useState } from "react";
+import { Check } from "lucide-react";
 import {
-  FolderPlus,
-  FolderOpen,
-  ArrowUpRight,
-  Layers,
-  ShieldCheck,
-  ShieldAlert,
-  ShieldX,
-  AlertTriangle,
-  OctagonAlert,
-  Info,
-  ArrowRightLeft,
-  RefreshCw,
-  WandSparkles,
-  Plus,
-  GitBranch,
-  ArrowDownToLine,
-  ArrowUpFromLine,
-  Undo2,
-  LifeBuoy,
-  History,
-  Package,
-  Users,
-  Activity as ActivityIcon,
-  FilePen,
-  Check,
-  Circle,
-} from "lucide-react";
+  AddCircleIcon,
+  ArrowRightUpIcon,
+  BoxIcon,
+  CircleIcon,
+  DangerCircleIcon,
+  DangerTriangleIcon,
+  ExportIcon,
+  FilePenIcon,
+  FolderOpenIcon,
+  FolderPlusIcon,
+  GitBranchIcon,
+  HelpIcon,
+  HistoryIcon,
+  ImportIcon,
+  InfoCircleIcon,
+  LayersIcon,
+  MagicWandIcon,
+  PulseIcon,
+  RefreshIcon,
+  ShieldCheckIcon,
+  ShieldWarningIcon,
+  ShieldXIcon,
+  TransferHorizontalIcon,
+  UndoLeftRoundIcon,
+  UsersGroupRoundedIcon,
+} from "@solar-icons/react/bold-duotone";
 import type { Workspace } from "../workspace";
-import { humanize, plural, relativeTime, tildify } from "../format";
+import {
+  humanize,
+  plural,
+  relativeTime,
+  tildify,
+  tildifyText,
+} from "../format";
 import { Badge, Button, Json, Notice } from "../components/ui";
 import { State } from "../components/state";
 import { ReflectPanel } from "./reflect";
@@ -52,18 +58,13 @@ export function Projects({ workspace: w }: { workspace: Workspace }) {
       <div className="section-intro">
         <div>
           <h2>Your project workspaces</h2>
-          <p>
-            Keep each project's AI setup focused. Global resources stay
-            available across projects. Opening a folder never changes it until
-            you initialize it.
-          </p>
         </div>
         <Button
           variant="primary"
           disabled={!!w.busy}
           onClick={() => void w.chooseProject()}
         >
-          <FolderPlus size={16} />
+          <FolderPlusIcon size={16} />
           Open project
         </Button>
       </div>
@@ -79,7 +80,7 @@ export function Projects({ workspace: w }: { workspace: Workspace }) {
                 key={p.id}
               >
                 <div className="project-icon">
-                  <FolderOpen size={22} />
+                  <FolderOpenIcon size={22} />
                 </div>
                 <div>
                   <h3>
@@ -93,7 +94,7 @@ export function Projects({ workspace: w }: { workspace: Workspace }) {
                   onClick={() => void w.switchProject(p.id)}
                 >
                   Open
-                  <ArrowUpRight size={14} />
+                  <ArrowRightUpIcon size={14} />
                 </Button>
                 <Button
                   disabled={!!w.busy}
@@ -115,11 +116,11 @@ export function Projects({ workspace: w }: { workspace: Workspace }) {
         </div>
       ) : (
         <State
-          icon={FolderOpen}
+          icon={FolderOpenIcon}
           title="No projects yet"
           action={
             <Button onClick={() => void w.chooseProject()}>
-              <FolderPlus size={15} />
+              <FolderPlusIcon size={15} />
               Open project
             </Button>
           }
@@ -129,24 +130,20 @@ export function Projects({ workspace: w }: { workspace: Workspace }) {
         <div className="section-intro secondary-intro">
           <div>
             <h2>Project maintenance</h2>
-            <p>
-              Sync writes the desired configuration to agent files. AGENTS.md is
-              generated from the detected stack. Both open a preview first.
-            </p>
           </div>
           <div className="button-row">
             <Button
               disabled={!!w.busy || !w.snapshot.initialized}
               onClick={() => void w.run(["sync"])}
             >
-              <RefreshCw size={15} />
+              <RefreshIcon size={15} />
               Sync configuration
             </Button>
             <Button
               disabled={!!w.busy}
               onClick={() => void w.run(["retrofit"])}
             >
-              <WandSparkles size={15} />
+              <MagicWandIcon size={15} />
               Generate AGENTS.md
             </Button>
           </div>
@@ -157,14 +154,20 @@ export function Projects({ workspace: w }: { workspace: Workspace }) {
 }
 
 const severityIcon = {
-  error: OctagonAlert,
-  warning: AlertTriangle,
-  info: Info,
+  error: DangerCircleIcon,
+  warning: DangerTriangleIcon,
+  info: InfoCircleIcon,
 };
 const severityTone = { error: "red", warning: "amber", info: "info" };
 const severityWord = { error: "Error", warning: "Warning", info: "Note" };
 type DoctorFinding = NonNullable<Workspace["snapshot"]>["findings"][number];
-export function FindingRow({ finding: f }: { finding: DoctorFinding }) {
+export function FindingRow({
+  finding: f,
+  home,
+}: {
+  finding: DoctorFinding;
+  home?: string | undefined;
+}) {
   const FindingIcon = severityIcon[f.severity];
   return (
     <article className={`finding ${f.severity}`} data-code={f.code}>
@@ -181,12 +184,12 @@ export function FindingRow({ finding: f }: { finding: DoctorFinding }) {
             </span>
           )}
         </h3>
-        <p>{f.message}</p>
+        <p>{tildifyText(f.message, home)}</p>
         {f.explanation && <p className="finding-why">{f.explanation}</p>}
         {f.fix && (
           <p className="finding-fix">
             <span>Fix</span>
-            <code>{f.fix}</code>
+            <code>{tildifyText(f.fix, home)}</code>
           </p>
         )}
         <small>
@@ -223,7 +226,11 @@ export function Doctor({ workspace: w }: { workspace: Workspace }) {
   };
   const state = counts.error ? "error" : counts.warning ? "warn" : "ok";
   const Icon =
-    state === "error" ? ShieldX : state === "warn" ? ShieldAlert : ShieldCheck;
+    state === "error"
+      ? ShieldXIcon
+      : state === "warn"
+        ? ShieldWarningIcon
+        : ShieldCheckIcon;
   const countProcesses = async () => {
     const value = await w.run(["doctor", "--processes"], false);
     if (Array.isArray(value)) {
@@ -239,28 +246,24 @@ export function Doctor({ workspace: w }: { workspace: Workspace }) {
       <div className="section-intro">
         <div>
           <h2>Check your setup</h2>
-          <p>
-            Wiring, permissions, drift, and what your setup costs in context on
-            every session. Findings refresh with the workspace.
-          </p>
         </div>
         <div className="button-row">
           <Button
             disabled={!!w.busy}
             onClick={() => void w.run(["doctor", "--connect"])}
           >
-            <ShieldCheck size={15} />
+            <ShieldCheckIcon size={15} />
             Test MCP connections
           </Button>
           <Button disabled={!!w.busy} onClick={() => void countProcesses()}>
-            <ActivityIcon size={15} />
+            <PulseIcon size={15} />
             Count MCP processes
           </Button>
           <Button
             disabled={!!w.busy}
             onClick={() => void w.run(["doctor", "--measure"])}
           >
-            <Layers size={15} />
+            <LayersIcon size={15} />
             Measure startup hooks
           </Button>
         </div>
@@ -318,7 +321,11 @@ export function Doctor({ workspace: w }: { workspace: Workspace }) {
             </h3>
             <div className="findings">
               {items.map((f, i) => (
-                <FindingRow finding={f} key={`${f.code}-${i}`} />
+                <FindingRow
+                  finding={f}
+                  home={w.snapshot?.home}
+                  key={`${f.code}-${i}`}
+                />
               ))}
             </div>
           </section>
@@ -327,7 +334,7 @@ export function Doctor({ workspace: w }: { workspace: Workspace }) {
       {skipped.length > 0 && (
         <section className="finding-group skipped" aria-label="Skipped">
           <h3 className="finding-group-title">
-            <Circle size={13} aria-hidden="true" />
+            <CircleIcon size={13} aria-hidden="true" />
             Skipped
             <span>{skipped.length}</span>
           </h3>
@@ -341,10 +348,7 @@ export function Doctor({ workspace: w }: { workspace: Workspace }) {
         </section>
       )}
       {!findings.length ? (
-        <State
-          icon={ShieldCheck}
-          title="No findings"
-        />
+        <State icon={ShieldCheckIcon} title="No findings" />
       ) : (
         !filtered.length && (
           <p className="hint">No findings at this severity.</p>
@@ -458,11 +462,6 @@ export function Usage({ workspace: w }: { workspace: Workspace }) {
       <div className="section-intro">
         <div>
           <h2>Evidence from your sessions</h2>
-          <p>
-            Tokens, cache use and estimated cost over the last 30 days, from
-            local Claude Code and Codex transcripts. Text mentions are not
-            counted.
-          </p>
         </div>
         <Button
           disabled={!!w.busy || !usage?.sessions || !reading}
@@ -489,15 +488,9 @@ export function Usage({ workspace: w }: { workspace: Workspace }) {
         </span>
       </label>
       {!reading || w.snapshot?.transcriptsOff ? (
-        <State
-          icon={ActivityIcon}
-          title="Transcript reading is off"
-        />
+        <State icon={PulseIcon} title="Transcript reading is off" />
       ) : !usage || !measured ? (
-        <State
-          icon={ActivityIcon}
-          title="Usage is unknown"
-        />
+        <State icon={PulseIcon} title="Usage is unknown" />
       ) : (
         <>
           <div className="metrics">
@@ -710,17 +703,10 @@ export function Profiles({ workspace: w }: { workspace: Workspace }) {
       <div className="section-intro">
         <div>
           <h2>A setup for each kind of work</h2>
-          <p>
-            Switch between focused configurations without changing your
-            resources by hand.
-          </p>
         </div>
       </div>
       {!config ? (
-        <State
-          icon={Layers}
-          title="No profiles yet"
-        />
+        <State icon={LayersIcon} title="No profiles yet" />
       ) : (
         <div className="profile-list">
           {profiles.map(([profile, p]) => {
@@ -730,7 +716,7 @@ export function Profiles({ workspace: w }: { workspace: Workspace }) {
                 className={`profile-item ${current ? "active" : ""}`}
                 key={profile}
               >
-                <Layers size={20} />
+                <LayersIcon size={20} />
                 <div>
                   <h3>
                     {profile} {current && <Badge tone="green">Active</Badge>}
@@ -800,7 +786,7 @@ export function Profiles({ workspace: w }: { workspace: Workspace }) {
             </NativeSelect>
           </label>
           <Button type="submit" disabled={!!w.busy || !config || taken}>
-            <Plus size={15} />
+            <AddCircleIcon size={15} />
             Create profile
           </Button>
         </form>
@@ -845,7 +831,7 @@ export function Profiles({ workspace: w }: { workspace: Workspace }) {
             type="submit"
             disabled={!!w.busy || !left || !right || left === right}
           >
-            <ArrowRightLeft size={15} />
+            <TransferHorizontalIcon size={15} />
             Compare
           </Button>
         </form>
@@ -881,7 +867,7 @@ export function Loadouts({
     return (
       <div className="page-scroll">
         <State
-          icon={Package}
+          icon={BoxIcon}
           title="No loadouts yet"
           action={
             navigate ? (
@@ -915,7 +901,7 @@ export function Loadouts({
             onClick={() => void open(name)}
           >
             <div className="resource-glyph skill">
-              <Package size={18} />
+              <BoxIcon size={18} />
             </div>
             <div>
               <strong>{name}</strong>
@@ -937,7 +923,7 @@ export function Loadouts({
             onClick={() => void open(name)}
           >
             <div className="resource-glyph mcp">
-              <Users size={18} />
+              <UsersGroupRoundedIcon size={18} />
             </div>
             <div>
               <strong>{name}</strong>
@@ -967,7 +953,7 @@ export function Loadouts({
                 disabled={!!w.busy || !w.snapshot?.initialized}
                 onClick={() => void w.run(["loadouts", "install", selected])}
               >
-                <ArrowDownToLine size={15} />
+                <ImportIcon size={15} />
                 Preview installation
               </Button>
             </div>
@@ -1031,10 +1017,7 @@ export function Loadouts({
             </Notice>
           </>
         ) : (
-          <State
-            icon={Package}
-            title="Choose a loadout"
-          />
+          <State icon={BoxIcon} title="Choose a loadout" />
         )}
       </div>
     </div>
@@ -1067,17 +1050,13 @@ export function Activity({ workspace: w }: { workspace: Workspace }) {
       <div className="section-intro">
         <div>
           <h2>Local change history</h2>
-          <p>
-            Every write Preflight makes is journaled here. Roll back the latest
-            change or recover an interrupted one; both open a preview.
-          </p>
         </div>
         <Button
           variant="ghost"
           disabled={!!w.busy || !initialized}
           onClick={() => void load()}
         >
-          <RefreshCw size={15} />
+          <RefreshIcon size={15} />
           Reload history
         </Button>
       </div>
@@ -1086,14 +1065,14 @@ export function Activity({ workspace: w }: { workspace: Workspace }) {
           disabled={!!w.busy || !initialized}
           onClick={() => void w.run(["rollback"])}
         >
-          <Undo2 size={15} />
+          <UndoLeftRoundIcon size={15} />
           Preview rollback
         </Button>
         <Button
           disabled={!!w.busy || !initialized}
           onClick={() => void w.run(["recover"])}
         >
-          <LifeBuoy size={15} />
+          <HelpIcon size={15} />
           Recover interrupted operation
         </Button>
         <span className="divider" />
@@ -1101,30 +1080,24 @@ export function Activity({ workspace: w }: { workspace: Workspace }) {
           disabled={!!w.busy}
           onClick={() => void w.run(["git", "status"])}
         >
-          <GitBranch size={15} />
+          <GitBranchIcon size={15} />
           Git status
         </Button>
         <Button disabled={!!w.busy} onClick={() => void w.run(["git", "pull"])}>
-          <ArrowDownToLine size={15} />
+          <ImportIcon size={15} />
           Git pull
         </Button>
         <Button disabled={!!w.busy} onClick={() => void w.run(["git", "push"])}>
-          <ArrowUpFromLine size={15} />
+          <ExportIcon size={15} />
           Git push
         </Button>
       </div>
       {!initialized ? (
-        <State
-          icon={History}
-          title="No history yet"
-        />
+        <State icon={HistoryIcon} title="No history yet" />
       ) : entries === null ? (
         <State kind="loading" title="Loading history" />
       ) : !entries.length ? (
-        <State
-          icon={History}
-          title="No changes recorded"
-        />
+        <State icon={HistoryIcon} title="No changes recorded" />
       ) : (
         <ol className="timeline">
           {[...entries].reverse().map((entry, i) => {
@@ -1132,7 +1105,7 @@ export function Activity({ workspace: w }: { workspace: Workspace }) {
             return (
               <li key={entry.id ?? `${entry.at}-${i}`}>
                 <span className="timeline-icon">
-                  {recover ? <LifeBuoy size={15} /> : <FilePen size={15} />}
+                  {recover ? <HelpIcon size={15} /> : <FilePenIcon size={15} />}
                 </span>
                 <div>
                   <strong>

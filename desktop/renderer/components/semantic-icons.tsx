@@ -1,43 +1,42 @@
 import {
-  Layers,
-  Plug,
-  Bot,
-  Zap,
-  AlignLeft,
-  SquareTerminal,
-  Wrench,
-  Puzzle,
-  Gauge,
-  Asterisk,
-  MousePointer2,
-  Hexagon,
-  Braces,
-  Plane,
-  FileText,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+  AsteriskIcon,
+  BenzeneRingIcon,
+  BoltIcon,
+  BotIcon,
+  BracesIcon,
+  CommandIcon,
+  CursorIcon,
+  DocumentTextIcon,
+  LayersIcon,
+  PlaneIcon,
+  PlugIcon,
+  PuzzleIcon,
+  SpeedometerMiddleIcon,
+  TextSquareIcon,
+  ToolboxIcon,
+} from "@solar-icons/react/bold-duotone";
+import type { Icon } from "@solar-icons/react/lib/types";
 import type { ResourceType, HarnessId } from "../../../src/schema";
 
 /**
- * One monochrome Lucide glyph per resource type. Icons inherit the text
- * colour; a type is told apart by its glyph and its word, never by a hue.
- * `tone` is kept for views that tag elements with it (data-tone); the
- * stylesheet no longer gives tones a colour.
+ * One Solar Bold Duotone glyph per resource type. The primary layer inherits
+ * the text colour and the secondary layer is the same hue at reduced opacity
+ * (`.solar` in styles.css); a type is told apart by its glyph and its word,
+ * never by a hue. `tone` is kept for views that tag elements with it
+ * (data-tone); the stylesheet no longer gives tones a colour.
  */
 export const resourceAppearance = {
-  skill: { icon: Layers, tone: "skill" },
-  mcp: { icon: Plug, tone: "mcp" },
-  subagent: { icon: Bot, tone: "subagent" },
-  hook: { icon: Zap, tone: "hook" },
-  prompt: { icon: AlignLeft, tone: "prompt" },
-  command: { icon: SquareTerminal, tone: "command" },
-  tool: { icon: Wrench, tone: "tool" },
-  plugin: { icon: Puzzle, tone: "plugin" },
-  statusline: { icon: Gauge, tone: "statusline" },
-  instructions: { icon: FileText, tone: "instructions" },
-} satisfies Record<ResourceType, { icon: LucideIcon; tone: string }>;
-
-const stroke = 1.75;
+  skill: { icon: LayersIcon, tone: "skill" },
+  mcp: { icon: PlugIcon, tone: "mcp" },
+  subagent: { icon: BotIcon, tone: "subagent" },
+  hook: { icon: BoltIcon, tone: "hook" },
+  prompt: { icon: TextSquareIcon, tone: "prompt" },
+  command: { icon: CommandIcon, tone: "command" },
+  tool: { icon: ToolboxIcon, tone: "tool" },
+  plugin: { icon: PuzzleIcon, tone: "plugin" },
+  statusline: { icon: SpeedometerMiddleIcon, tone: "statusline" },
+  instructions: { icon: DocumentTextIcon, tone: "instructions" },
+} satisfies Record<ResourceType, { icon: Icon; tone: string }>;
 
 export function ResourceIcon({
   type,
@@ -47,26 +46,18 @@ export function ResourceIcon({
   size?: number;
 }) {
   const Icon = resourceAppearance[type].icon;
-  return (
-    <Icon
-      size={size}
-      strokeWidth={stroke}
-      className="semantic-icon"
-      aria-hidden="true"
-    />
-  );
+  return <Icon size={size} className="semantic-icon" aria-hidden="true" />;
 }
-/** A navigation glyph: the item's own Lucide icon at the rail's size. */
+/** A navigation glyph: the item's own icon at the rail's size. */
 export function NavigationIcon({
   fallback: Icon,
 }: {
   id: string;
-  fallback: LucideIcon;
+  fallback: Icon;
 }) {
   return (
     <Icon
-      size={16}
-      strokeWidth={stroke}
+      size={18}
       className="semantic-icon nav-semantic-icon"
       aria-hidden="true"
     />
@@ -88,11 +79,31 @@ export function HarnessBadge({
   compact?: boolean;
 }) {
   const meta = {
-    "claude-code": { Icon: Asterisk, name: "Claude Code", short: "Claude", weight: 2.25 },
-    codex: { Icon: Hexagon, name: "Codex", short: "Codex", weight: stroke },
-    cursor: { Icon: MousePointer2, name: "Cursor", short: "Cursor", weight: stroke },
-    opencode: { Icon: Braces, name: "OpenCode", short: "OpenCode", weight: stroke },
-    copilot: { Icon: Plane, name: "Copilot CLI", short: "Copilot", weight: stroke },
+    "claude-code": {
+      Icon: AsteriskIcon,
+      name: "Claude Code",
+      short: "Claude",
+    },
+    codex: {
+      Icon: BenzeneRingIcon,
+      name: "Codex",
+      short: "Codex",
+    },
+    cursor: {
+      Icon: CursorIcon,
+      name: "Cursor",
+      short: "Cursor",
+    },
+    opencode: {
+      Icon: BracesIcon,
+      name: "OpenCode",
+      short: "OpenCode",
+    },
+    copilot: {
+      Icon: PlaneIcon,
+      name: "Copilot CLI",
+      short: "Copilot",
+    },
   }[harness];
   const Icon = meta.Icon;
   return (
@@ -100,11 +111,7 @@ export function HarnessBadge({
       className={`badge semantic-badge harness-badge ${compact ? "compact" : ""}`}
       title={meta.name}
     >
-      <Icon
-        size={compact ? 11 : 12}
-        strokeWidth={meta.weight}
-        aria-hidden="true"
-      />
+      <Icon size={compact ? 11 : 12} aria-hidden="true" />
       <span>{compact ? meta.short : meta.name}</span>
     </span>
   );

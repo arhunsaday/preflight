@@ -322,8 +322,8 @@ try {
     .click();
   await page.locator('html[data-theme="light"]').waitFor();
   assert.ok(
-    (await page.locator(".nav-item svg.lucide.nav-semantic-icon").count()) > 0,
-    "Navigation uses the monochrome Lucide set",
+    (await page.locator(".nav-item svg.solar.nav-semantic-icon").count()) > 0,
+    "Navigation uses the Solar duotone set",
   );
   assert.ok((await page.locator(".resource-glyph .semantic-icon").count()) > 0);
   assert.ok((await page.locator(".row-harnesses .harness-badge").count()) > 0);

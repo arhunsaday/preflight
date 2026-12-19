@@ -1,6 +1,11 @@
 import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group";
 import { useState } from "react";
-import { FileText, WandSparkles, CheckCircle2, XCircle } from "lucide-react";
+import {
+  CheckCircleIcon,
+  CloseCircleIcon,
+  DocumentTextIcon,
+  MagicWandIcon,
+} from "@solar-icons/react/bold-duotone";
 import type { Workspace } from "../workspace";
 import { plural, tildify } from "../format";
 import { Button } from "../components/ui";
@@ -45,13 +50,9 @@ export function Instructions({ workspace: w }: { workspace: Workspace }) {
       <div className="section-intro">
         <div>
           <h2>What your agent reads every session</h2>
-          <p>
-            The file your agent loads on every session. Keep it short and
-            verifiable; move task-specific rules into skills.
-          </p>
         </div>
         <Button variant="primary" disabled={!!w.busy} onClick={draft}>
-          <WandSparkles size={15} />
+          <MagicWandIcon size={15} />
           Draft improvements
         </Button>
       </div>
@@ -85,7 +86,7 @@ export function Instructions({ workspace: w }: { workspace: Workspace }) {
       </div>
       {!files.length && (
         <State
-          icon={FileText}
+          icon={DocumentTextIcon}
           title={`No ${fileNames[agent][effective]} yet`}
         />
       )}
@@ -95,7 +96,7 @@ export function Instructions({ workspace: w }: { workspace: Workspace }) {
         return (
           <section className="instruction-file" key={file.path}>
             <h3>
-              <FileText size={15} aria-hidden="true" />
+              <DocumentTextIcon size={15} aria-hidden="true" />
               <code title={file.path}>{tildify(file.path, home)}</code>
             </h3>
             <div
@@ -122,9 +123,9 @@ export function Instructions({ workspace: w }: { workspace: Workspace }) {
                 {file.imports.map((ref) => (
                   <li key={`${ref.line}-${ref.spec}`}>
                     {ref.exists ? (
-                      <CheckCircle2 size={13} className="ok" />
+                      <CheckCircleIcon size={13} className="ok" />
                     ) : (
-                      <XCircle size={13} className="broken" />
+                      <CloseCircleIcon size={13} className="broken" />
                     )}
                     <span>{ref.exists ? "Found" : "Missing"}</span>
                     <code>@{ref.spec}</code>
@@ -148,7 +149,11 @@ export function Instructions({ workspace: w }: { workspace: Workspace }) {
           {findings.length ? (
             <div className="findings">
               {findings.map((f, i) => (
-                <FindingRow finding={f} key={`${f.code}-${i}`} />
+                <FindingRow
+                  finding={f}
+                  home={w.snapshot?.home}
+                  key={`${f.code}-${i}`}
+                />
               ))}
             </div>
           ) : (

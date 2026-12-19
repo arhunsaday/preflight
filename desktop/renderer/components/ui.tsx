@@ -1,4 +1,8 @@
-import { ArrowUpRight, TriangleAlert, Info } from "lucide-react";
+import {
+  ArrowRightUpIcon,
+  DangerTriangleIcon,
+  InfoCircleIcon,
+} from "@solar-icons/react/bold-duotone";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Alert, AlertDescription } from "./ui/alert";
@@ -151,7 +155,7 @@ export function Notice({
   children: ReactNode;
   tone?: "warning" | "info";
 }) {
-  const Icon = tone === "info" ? Info : TriangleAlert;
+  const Icon = tone === "info" ? InfoCircleIcon : DangerTriangleIcon;
   return (
     <Alert
       variant={tone === "info" ? "default" : "warning"}
@@ -171,7 +175,7 @@ export function Link({ url, children }: { url: string; children: ReactNode }) {
       onClick={() => void window.preflight.openExternal(url).catch(() => {})}
     >
       {children}
-      <ArrowUpRight className="size-[13px]" />
+      <ArrowRightUpIcon className="size-[13px]" />
     </ButtonBase>
   );
 }

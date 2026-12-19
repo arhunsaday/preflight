@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Check, X } from "lucide-react";
 import {
-  Check,
-  FileText,
-  Lightbulb,
-  ScanSearch,
-  ThumbsDown,
-  ThumbsUp,
-  X,
-} from "lucide-react";
+  DislikeIcon,
+  DocumentTextIcon,
+  LightbulbIcon,
+  LikeIcon,
+  MagnifierZoomInIcon,
+} from "@solar-icons/react/bold-duotone";
 import type {
   Lesson,
   LessonDraft,
@@ -106,20 +105,13 @@ export function ReflectPanel({ workspace: w }: { workspace: Workspace }) {
       <div className="section-intro secondary-intro">
         <div>
           <h2>Reflect</h2>
-          <p>
-            Sessions where the agent struggled: failed or blocked tool calls,
-            repeated commands, Stop hook loops, hook errors, long searches
-            before the first edit and costly sessions. Preflight writes a
-            redacted trajectory for each one and proposes lessons. No model is
-            called and nothing leaves the machine.
-          </p>
         </div>
         <Button
           variant="primary"
           disabled={!!w.busy}
           onClick={() => void analyse()}
         >
-          <ScanSearch size={15} />
+          <MagnifierZoomInIcon size={15} />
           Find struggling sessions
         </Button>
       </div>
@@ -164,7 +156,7 @@ export function ReflectPanel({ workspace: w }: { workspace: Workspace }) {
                   onClick={() => void show(s)}
                   aria-label={`Open trajectory ${s.session.slice(0, 8)}`}
                 >
-                  <FileText size={15} />
+                  <DocumentTextIcon size={15} />
                   Open trajectory
                 </Button>
               </div>
@@ -184,7 +176,7 @@ export function ReflectPanel({ workspace: w }: { workspace: Workspace }) {
             {listing!.drafts.map((d) => (
               <div className="reflect-item" key={d.id}>
                 <div className="reflect-head">
-                  <Lightbulb size={15} />
+                  <LightbulbIcon size={15} />
                   <strong>
                     <Ticks text={d.title} />
                   </strong>
@@ -267,7 +259,7 @@ export function ReflectPanel({ workspace: w }: { workspace: Workspace }) {
                       ])
                     }
                   >
-                    <ThumbsUp size={15} />
+                    <LikeIcon size={15} />
                     Helped
                   </Button>
                   <Button
@@ -284,7 +276,7 @@ export function ReflectPanel({ workspace: w }: { workspace: Workspace }) {
                       ])
                     }
                   >
-                    <ThumbsDown size={15} />
+                    <DislikeIcon size={15} />
                     Did not help
                   </Button>
                 </div>

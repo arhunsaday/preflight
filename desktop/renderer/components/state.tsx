@@ -1,5 +1,8 @@
-import { FolderOpen, OctagonX } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import {
+  DangerCircleIcon,
+  FolderOpenIcon,
+} from "@solar-icons/react/bold-duotone";
+import type { Icon } from "@solar-icons/react/lib/types";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import {
@@ -29,7 +32,7 @@ export function State({
   title: string;
   action?: ReactNode;
   detail?: string;
-  icon?: LucideIcon;
+  icon?: Icon;
   rows?: number;
   /** A one-line strip above the page instead of a centred block. */
   banner?: boolean;
@@ -54,7 +57,7 @@ export function State({
         ))}
       </div>
     );
-  const Icon = icon ?? (kind === "error" ? OctagonX : FolderOpen);
+  const Icon = icon ?? (kind === "error" ? DangerCircleIcon : FolderOpenIcon);
   const folded = detail && (
     <details className="state-detail">
       <summary>Details</summary>

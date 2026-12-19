@@ -8,39 +8,31 @@ import {
 } from "../components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group";
 import { useState, useMemo, useEffect, useRef } from "react";
+import { Check, X } from "lucide-react";
 import {
-  Search,
-  Plus,
-  Layers,
-  Plug,
-  ArrowUpRight,
-  Copy,
-  Globe,
-  Folder,
-  MoreHorizontal,
-  Check,
-  FileText,
-  ShieldCheck,
-  Download,
-  Trash2,
-  Pencil,
-  Power,
-  Compass,
-  SearchX,
-  ArrowDownToLine,
-  X,
-} from "lucide-react";
+  AddCircleIcon,
+  ArrowRightUpIcon,
+  CompassIcon,
+  CopyIcon,
+  DocumentTextIcon,
+  DownloadMinimalisticIcon,
+  FolderIcon,
+  GlobalIcon,
+  ImportIcon,
+  LayersIcon,
+  MagnifierIcon,
+  MagnifierXIcon,
+  MenuDotsIcon,
+  PenIcon,
+  PlugIcon,
+  PowerIcon,
+  ShieldCheckIcon,
+  TrashBinMinimalisticIcon,
+} from "@solar-icons/react/bold-duotone";
 import type { HarnessId, Resource, ResourceType } from "../../../src/schema";
 import { ResourceSchema, ResourceTypeSchema } from "../../../src/schema";
 import type { Workspace } from "../workspace";
-import {
-  Button,
-  Badge,
-  Highlight,
-  Json,
-  Menu,
-  Notice,
-} from "../components/ui";
+import { Button, Badge, Highlight, Json, Menu, Notice } from "../components/ui";
 import { State } from "../components/state";
 import { isTyping, plural, tildify } from "../format";
 import {
@@ -227,10 +219,6 @@ export function Resources({
     <div className="discovery-header">
       <div>
         <h2>Find your next skill or MCP server</h2>
-        <p>
-          Browse your content sources offline, or search an online registry.
-          Inspect and configure every resource before adding it.
-        </p>
       </div>
       <ToggleGroup
         type="single"
@@ -266,7 +254,7 @@ export function Resources({
       {header}
       <div className="collection-tools">
         <div className="search-field">
-          <Search size={16} />
+          <MagnifierIcon size={16} />
           <Input
             className="h-full flex-1 rounded-none border-0 bg-transparent px-0 focus-visible:ring-0"
             ref={searchRef}
@@ -327,7 +315,7 @@ export function Resources({
         </NativeSelect>
         {mode === "installed" && (
           <Button variant="primary" disabled={!!w.busy} onClick={newResource}>
-            <Plus size={15} />
+            <AddCircleIcon size={15} />
             New resource
           </Button>
         )}
@@ -392,7 +380,7 @@ export function Resources({
             disabled={!!w.busy || (source === "github" && !repository.trim())}
             onClick={() => void searchOnline()}
           >
-            <Search size={15} />
+            <MagnifierIcon size={15} />
             Search source
           </Button>
           <p className="muted">
@@ -405,7 +393,7 @@ export function Resources({
         mode === "catalogue" && (
           <div className="catalogue-bar">
             <span>
-              <Globe size={14} />{" "}
+              <GlobalIcon size={14} />{" "}
               {online
                 ? "Remote + source results"
                 : `${w.snapshot?.catalogue.length ?? 0} resources from ${plural(w.snapshot?.sources.length ?? 0, "source")}, ready to inspect`}
@@ -496,9 +484,9 @@ export function Resources({
                     <div className="row-meta">
                       <span>
                         {r.scope === "project" ? (
-                          <Folder size={12} />
+                          <FolderIcon size={12} />
                         ) : (
-                          <Globe size={12} />
+                          <GlobalIcon size={12} />
                         )}{" "}
                         {r.scope === "project" ? "Project" : "Global"}
                       </span>
@@ -517,12 +505,12 @@ export function Resources({
               <State
                 icon={
                   query || base.length
-                    ? SearchX
+                    ? MagnifierXIcon
                     : mode === "detected"
-                      ? ArrowDownToLine
+                      ? ImportIcon
                       : type === "mcp"
-                        ? Plug
-                        : Layers
+                        ? PlugIcon
+                        : LayersIcon
                 }
                 title={
                   noSource
@@ -543,7 +531,7 @@ export function Resources({
                       variant="primary"
                       onClick={() => navigate("sources")}
                     >
-                      <Compass size={15} />
+                      <CompassIcon size={15} />
                       Add a source
                     </Button>
                   ) : query || base.length ? (
@@ -561,7 +549,7 @@ export function Resources({
                       variant="primary"
                       onClick={() => navigate("catalogue")}
                     >
-                      <Compass size={15} />
+                      <CompassIcon size={15} />
                       Browse catalogue
                     </Button>
                   ) : undefined
@@ -639,7 +627,7 @@ export function Resources({
                         }
                       }}
                     >
-                      <Download size={15} />
+                      <DownloadMinimalisticIcon size={15} />
                       Configure & add
                     </Button>
                     <Button
@@ -657,7 +645,7 @@ export function Resources({
                         }
                       }}
                     >
-                      <FileText size={15} />
+                      <DocumentTextIcon size={15} />
                       Inspect source
                     </Button>
                   </>
@@ -685,7 +673,7 @@ export function Resources({
                   </>
                 ) : inherited ? (
                   <Button onClick={() => void w.switchGlobal()}>
-                    <Globe size={15} />
+                    <GlobalIcon size={15} />
                     Edit in global configuration
                   </Button>
                 ) : (
@@ -697,7 +685,7 @@ export function Resources({
                         setForm(resource);
                       }}
                     >
-                      <Pencil size={15} />
+                      <PenIcon size={15} />
                       Edit
                     </Button>
                     <Button
@@ -710,12 +698,12 @@ export function Resources({
                         ])
                       }
                     >
-                      <ShieldCheck size={15} />
+                      <ShieldCheckIcon size={15} />
                       Verify
                     </Button>
                     <Menu
                       label="More resource actions"
-                      trigger={<MoreHorizontal size={17} />}
+                      trigger={<MenuDotsIcon size={17} />}
                     >
                       {!global && (
                         <DropdownMenuItem
@@ -729,7 +717,7 @@ export function Resources({
                             ])
                           }
                         >
-                          <ArrowUpRight size={15} />
+                          <ArrowRightUpIcon size={15} />
                           Move to{" "}
                           {resource.scope === "project" ? "global" : "project"}
                         </DropdownMenuItem>
@@ -745,7 +733,7 @@ export function Resources({
                           ])
                         }
                       >
-                        <Power size={15} />
+                        <PowerIcon size={15} />
                         {resource.enabled ? "Disable" : "Enable"}
                       </DropdownMenuItem>
                       <DropdownMenuItem
@@ -757,7 +745,7 @@ export function Resources({
                           ])
                         }
                       >
-                        <Copy size={15} />
+                        <CopyIcon size={15} />
                         Duplicate
                       </DropdownMenuItem>
                       <DropdownMenuItem
@@ -765,7 +753,7 @@ export function Resources({
                           perform(["install", resource.id, "--execute"])
                         }
                       >
-                        <Download size={15} />
+                        <DownloadMinimalisticIcon size={15} />
                         Run installer
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
@@ -773,7 +761,7 @@ export function Resources({
                         variant="destructive"
                         onSelect={() => perform(["delete", resource.id])}
                       >
-                        <Trash2 size={15} />
+                        <TrashBinMinimalisticIcon size={15} />
                         Delete resource
                       </DropdownMenuItem>
                     </Menu>
@@ -804,9 +792,7 @@ export function Resources({
                     resource.content ? (
                       <pre className="content-document">{resource.content}</pre>
                     ) : (
-                      <State
-                        title="Content not loaded"
-                      />
+                      <State title="Content not loaded" />
                     )
                   ) : tab === "configuration" ? (
                     <Json value={resource.config} />
@@ -920,9 +906,7 @@ export function Resources({
               </Tabs>
             </>
           ) : (
-            <State
-              title="Select a resource"
-            />
+            <State title="Select a resource" />
           )}
         </section>
       </div>

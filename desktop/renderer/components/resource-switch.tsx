@@ -1,5 +1,5 @@
 import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
-import { Hand, Power, PowerOff } from "lucide-react";
+import { HandIcon, PowerIcon } from "@solar-icons/react/bold-duotone";
 import { modelInvocable } from "../../../src/context-map";
 import type { Resource } from "../../../src/schema";
 
@@ -47,7 +47,7 @@ export function ResourceSwitch({
 }) {
   const state = switchState(resource);
   const skill = resource.type === "skill";
-  const option = (to: SwitchState, label: string, Icon: typeof Power) => {
+  const option = (to: SwitchState, label: string, Icon: typeof PowerIcon) => {
     const args = switchArgs(resource, to);
     return (
       <ToggleGroupItem
@@ -77,9 +77,9 @@ export function ResourceSwitch({
           if (args) onChange(args);
         }}
       >
-        {option("on", "On", Power)}
-        {skill && option("manual", "Manual", Hand)}
-        {option("off", "Off", PowerOff)}
+        {option("on", "On", PowerIcon)}
+        {skill && option("manual", "Manual", HandIcon)}
+        {option("off", "Off", PowerIcon)}
       </ToggleGroup>
       <small>
         <b>{state === "on" ? "On" : state === "off" ? "Off" : "Manual"}</b> ·{" "}

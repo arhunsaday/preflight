@@ -1,7 +1,10 @@
 import { Button as ButtonBase } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { useRef, useState } from "react";
-import { Play, Trash2 } from "lucide-react";
+import {
+  PlayIcon,
+  TrashBinMinimalisticIcon,
+} from "@solar-icons/react/bold-duotone";
 import type { Workspace } from "../workspace";
 import { commandGroups, tokenize } from "../command-model";
 import { Button, Json, Notice } from "../components/ui";
@@ -54,11 +57,6 @@ export function Console({ workspace: w }: { workspace: Workspace }) {
       <div className="section-intro">
         <div>
           <h2>Every CLI capability, in your workspace</h2>
-          <p>
-            Run Preflight commands against the active workspace. Writes always
-            open a preview; read-only output stays below. Use ↑ and ↓ to recall
-            earlier commands.
-          </p>
         </div>
       </div>
       <form
@@ -92,7 +90,7 @@ export function Console({ workspace: w }: { workspace: Workspace }) {
           }}
         />
         <Button type="submit" variant="primary" disabled={!!w.busy}>
-          <Play size={15} />
+          <PlayIcon size={15} />
           Run
         </Button>
       </form>
@@ -122,14 +120,14 @@ export function Console({ workspace: w }: { workspace: Workspace }) {
                     input.current?.focus();
                   }}
                 >
-                  <Play size={13} />
+                  <PlayIcon size={13} />
                 </ButtonBase>
               </header>
               <Json value={entry.value} />
             </article>
           ))}
           <Button variant="ghost" onClick={() => setHistory([])}>
-            <Trash2 size={14} />
+            <TrashBinMinimalisticIcon size={14} />
             Clear output
           </Button>
         </div>

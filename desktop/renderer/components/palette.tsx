@@ -6,15 +6,16 @@ import {
   DialogDescription,
   DialogTitle,
 } from "./ui/dialog";
-import { Search, CornerDownLeft, ArrowUp, ArrowDown } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { CornerDownLeft, ArrowUp, ArrowDown } from "lucide-react";
+import { MagnifierIcon } from "@solar-icons/react/bold-duotone";
+import type { Icon } from "@solar-icons/react/lib/types";
 import { Kbd } from "./kbd";
 
 export interface PaletteEntry {
   id: string;
   label: string;
   group: string;
-  icon: LucideIcon;
+  icon: Icon;
   keys?: string[];
   keywords?: string;
   run: () => void;
@@ -89,7 +90,7 @@ export function CommandPalette({
           Search views and actions, then press Enter.
         </DialogDescription>
         <div className="palette-search">
-          <Search size={18} />
+          <MagnifierIcon size={18} />
           <Input
             className="h-full flex-1 rounded-none border-0 bg-transparent px-0 focus-visible:ring-0 h-[50px] text-sm"
             autoFocus
@@ -145,7 +146,9 @@ export function CommandPalette({
                 >
                   <entry.icon size={17} />
                   {entry.label}
-                  {entry.keys && <Kbd keys={entry.keys} className="palette-keys" />}
+                  {entry.keys && (
+                    <Kbd keys={entry.keys} className="palette-keys" />
+                  )}
                 </button>
               </div>
             );

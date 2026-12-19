@@ -83,3 +83,13 @@ The full MIT text above applies to pstack as well.
   checked against each agent's current documentation.
 
 The full MIT text above applies to Bridle as well.
+
+## Solar Icon Set (@solar-icons/react)
+
+- Source: https://github.com/480-Design/Solar-Icon-Set, package `@solar-icons/react`
+- License: the package is MIT, Copyright (c) 2024 Hakim Saoudi; the icons are by
+  480 Design under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+- Used as a dependency, no code copied: the Bold Duotone icons of the desktop
+  app (`desktop/renderer`). No icon is modified.
+
+The full MIT text above applies to the package as well.

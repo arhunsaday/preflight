@@ -1,13 +1,13 @@
 import { Input } from "../components/ui/input";
 import { useState } from "react";
 import {
-  Library,
-  Plus,
-  RefreshCw,
-  Trash,
-  GitBranch,
-  Folder,
-} from "lucide-react";
+  AddCircleIcon,
+  FolderIcon,
+  GitBranchIcon,
+  LibraryIcon,
+  RefreshIcon,
+  TrashBinMinimalisticIcon,
+} from "@solar-icons/react/bold-duotone";
 import type { Workspace } from "../workspace";
 import { useDirty } from "../dirty";
 import { Badge, Button, Notice } from "../components/ui";
@@ -34,14 +34,7 @@ export function Sources({ workspace: w }: { workspace: Workspace }) {
     <div className="page-scroll">
       <div className="section-intro">
         <div>
-          <Badge tone="blue">Sources</Badge>
           <h2>Content sources</h2>
-          <p>
-            Discover and Loadouts read from these repositories. A GitHub source
-            is pinned to the commit its branch or tag names when you add it;
-            Update moves it to that ref&apos;s current commit. A local folder is
-            read as it is.
-          </p>
         </div>
       </div>
       <form
@@ -63,13 +56,13 @@ export function Sources({ workspace: w }: { workspace: Workspace }) {
           type="submit"
           disabled={!!w.busy || !spec.trim()}
         >
-          <Plus size={15} />
+          <AddCircleIcon size={15} />
           Preview adding
         </Button>
       </form>
       {sources.length === 0 ? (
         <State
-          icon={Library}
+          icon={LibraryIcon}
           title="No content source yet"
           action={
             <Button
@@ -77,7 +70,7 @@ export function Sources({ workspace: w }: { workspace: Workspace }) {
               disabled={!!w.busy}
               onClick={() => add(EXAMPLE_SOURCE)}
             >
-              <Plus size={15} />
+              <AddCircleIcon size={15} />
               Add agent-kit
             </Button>
           }
@@ -88,9 +81,9 @@ export function Sources({ workspace: w }: { workspace: Workspace }) {
             <div className="source-row" role="listitem" key={source.name}>
               <div className="resource-glyph skill">
                 {source.kind === "github" ? (
-                  <GitBranch size={18} />
+                  <GitBranchIcon size={18} />
                 ) : (
-                  <Folder size={18} />
+                  <FolderIcon size={18} />
                 )}
               </div>
               <div className="source-detail">
@@ -113,7 +106,7 @@ export function Sources({ workspace: w }: { workspace: Workspace }) {
                       void w.run(["source", "update", source.name])
                     }
                   >
-                    <RefreshCw size={15} />
+                    <RefreshIcon size={15} />
                     Update
                   </Button>
                 )}
@@ -121,7 +114,7 @@ export function Sources({ workspace: w }: { workspace: Workspace }) {
                   disabled={!!w.busy}
                   onClick={() => void w.run(["source", "remove", source.name])}
                 >
-                  <Trash size={15} />
+                  <TrashBinMinimalisticIcon size={15} />
                   Remove
                 </Button>
               </div>

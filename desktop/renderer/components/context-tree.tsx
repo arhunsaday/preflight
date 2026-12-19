@@ -7,7 +7,7 @@ import {
   TableRow,
 } from "./ui/table";
 import { useEffect, useRef, useState } from "react";
-import { Map as MapIcon } from "lucide-react";
+import { MapIcon } from "@solar-icons/react/bold-duotone";
 import { layoutTreemap, type ContextEntry } from "../../../src/context-map";
 import type { ResourceType } from "../../../src/schema";
 import type { Resource } from "../../../src/schema";
@@ -202,16 +202,7 @@ export function ContextDetail({
         <>
           <MapIcon size={26} />
           <h3>Pick a resource</h3>
-          <p>
-            Select a block or list row to see its estimate, scope and loading
-            assumptions.
-          </p>
-          <h4>Read the map</h4>
-          <p>
-            Area represents the estimated share of sized content in your
-            selection. Click a category heading to zoom; use the list for tiny
-            blocks.
-          </p>
+          <p>Select a block or row to see its estimate.</p>
         </>
       )}
     </aside>
@@ -287,11 +278,7 @@ export function ContextList({
           ))}
         </TableBody>
       </Table>
-      {!entries.length && (
-        <State
-          title="No matching resources"
-        />
-      )}
+      {!entries.length && <State title="No matching resources" />}
     </div>
   );
 }

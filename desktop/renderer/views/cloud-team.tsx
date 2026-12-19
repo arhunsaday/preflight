@@ -10,7 +10,13 @@ import { Input } from "../components/ui/input";
 import { NativeSelect } from "../components/ui/native-select";
 import { useEffect, useState } from "react";
 import { z } from "zod";
-import { Users, Mail, RefreshCw, Plus, ShieldCheck } from "lucide-react";
+import {
+  AddCircleIcon,
+  LetterIcon,
+  RefreshIcon,
+  ShieldCheckIcon,
+  UsersGroupRoundedIcon,
+} from "@solar-icons/react/bold-duotone";
 import type { CloudOperation } from "../../../src/cloud-client";
 import { readable, type Workspace } from "../workspace";
 import { Badge, Button, Dialog, Notice } from "../components/ui";
@@ -160,7 +166,6 @@ export function CloudTeams({ workspace: w }: { workspace: Workspace }) {
       <div className="section-intro">
         <div>
           <h2>Your crew</h2>
-          <p>One place for your organizations, invitations and access.</p>
         </div>
         <Button
           disabled={!!w.busy}
@@ -171,13 +176,13 @@ export function CloudTeams({ workspace: w }: { workspace: Workspace }) {
             })
           }
         >
-          <RefreshCw size={15} />
+          <RefreshIcon size={15} />
           Refresh
         </Button>
       </div>
       {!!incoming.length && (
         <div className="invitation-inbox">
-          <Mail size={23} />
+          <LetterIcon size={23} />
           <div>
             <h3>Invitations for you</h3>
             {incoming.map((i) => (
@@ -225,7 +230,7 @@ export function CloudTeams({ workspace: w }: { workspace: Workspace }) {
               detail={failed}
               action={
                 <Button onClick={() => setAttempt((n) => n + 1)}>
-                  <RefreshCw size={15} />
+                  <RefreshIcon size={15} />
                   Retry
                 </Button>
               }
@@ -267,7 +272,7 @@ export function CloudTeams({ workspace: w }: { workspace: Workspace }) {
             onToggle={(event) => setCreating(event.currentTarget.open)}
           >
             <summary>
-              <Plus size={14} />
+              <AddCircleIcon size={14} />
               Create organization
             </summary>
             <form
@@ -330,7 +335,7 @@ export function CloudTeams({ workspace: w }: { workspace: Workspace }) {
                 <Badge tone="green">Your role: {myRole ?? "member"}</Badge>
               </div>
               <div className="role-guide">
-                <ShieldCheck size={20} />
+                <ShieldCheckIcon size={20} />
                 <p>
                   {roles[(myRole ?? "member") as keyof typeof roles] ??
                     "Permissions are enforced by your organization."}{" "}
@@ -560,7 +565,10 @@ export function CloudTeams({ workspace: w }: { workspace: Workspace }) {
               </Button>
             </>
           ) : (
-            <State icon={Users} title="Choose an organization." />
+            <State
+              icon={UsersGroupRoundedIcon}
+              title="Choose an organization."
+            />
           )}
         </div>
       </div>

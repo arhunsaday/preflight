@@ -1,6 +1,7 @@
 import { Button } from "./ui/button";
 import { useEffect, useState } from "react";
-import { Download, X } from "lucide-react";
+import { X } from "lucide-react";
+import { DownloadMinimalisticIcon } from "@solar-icons/react/bold-duotone";
 import { initialUpdateState, updateBanner } from "../../updates";
 import type { UpdateState } from "../../updates";
 
@@ -26,7 +27,7 @@ export function UpdateBanner() {
       role="status"
       aria-live="polite"
     >
-      <Download size={16} />
+      <DownloadMinimalisticIcon size={16} />
       <span>{banner.text}</span>
       {banner.action === "install" && (
         <Button size="sm" onClick={() => void window.preflight.installUpdate()}>

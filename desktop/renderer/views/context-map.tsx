@@ -1,7 +1,12 @@
 import { Input } from "../components/ui/input";
 import { NativeSelect } from "../components/ui/native-select";
 import { useState } from "react";
-import { ArrowLeft, List, Map as MapIcon, RotateCcw } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ListIcon,
+  MapIcon,
+  RotateAnticlockwiseIcon,
+} from "@solar-icons/react/bold-duotone";
 import { buildContextReport, contextResources } from "../../../src/context-map";
 import type { HarnessId, ResourceType, Scope } from "../../../src/schema";
 import { type Workspace } from "../workspace";
@@ -67,10 +72,6 @@ export function ContextMap({ workspace: w }: { workspace: Workspace }) {
       <div className="section-intro">
         <div>
           <h2>See the weight of your setup</h2>
-          <p>
-            Explore available instructions by size. This is a local estimate,
-            not a live session monitor.
-          </p>
         </div>
       </div>
       <div className="context-controls">
@@ -130,10 +131,7 @@ export function ContextMap({ workspace: w }: { workspace: Workspace }) {
         </span>
       </div>
       <p className="context-method">
-        Characters ÷ 4, rounded up per contribution. Skills load on demand;
-        agents and commands may never be loaded together. MCP tool schemas, tool
-        responses, conversation history and agent system prompts are not
-        included. No MCP server is started.
+        Estimate only: characters ÷ 4. MCP tool schemas are not included.
       </p>
       <div className="context-map-toolbar">
         <div className="context-breadcrumb">
@@ -144,7 +142,7 @@ export function ContextMap({ workspace: w }: { workspace: Workspace }) {
               setSelected("");
             }}
           >
-            <ArrowLeft size={14} />
+            <ArrowLeftIcon size={14} />
             All resources
           </Button>
           {type && <span>/ {names[type]}</span>}
@@ -169,7 +167,7 @@ export function ContextMap({ workspace: w }: { workspace: Workspace }) {
             aria-pressed={display === "list"}
             onClick={() => setDisplay("list")}
           >
-            <List size={15} />
+            <ListIcon size={15} />
             List
           </Button>
           <Button
@@ -184,7 +182,7 @@ export function ContextMap({ workspace: w }: { workspace: Workspace }) {
               setDisabled(false);
             }}
           >
-            <RotateCcw size={15} />
+            <RotateAnticlockwiseIcon size={15} />
           </Button>
         </div>
       </div>
@@ -199,9 +197,7 @@ export function ContextMap({ workspace: w }: { workspace: Workspace }) {
                 zoom={setType}
               />
             ) : (
-              <State
-                title="No sized content in this selection"
-              />
+              <State title="No sized content in this selection" />
             )
           ) : (
             <ContextList
@@ -223,10 +219,6 @@ export function ContextMap({ workspace: w }: { workspace: Workspace }) {
           {unmeasured.length > 0 && (
             <div className="context-unknown">
               <h3>Not measured</h3>
-              <p>
-                These resources may add context at runtime. They have no
-                invented area in the map.
-              </p>
               {unmeasured.map((e) => (
                 <button
                   key={e.id}

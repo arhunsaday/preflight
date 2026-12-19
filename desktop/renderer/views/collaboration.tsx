@@ -13,21 +13,21 @@ import { isShareCode } from "../../../src/sharing";
 import { z } from "zod";
 import { useEffect, useState } from "react";
 import {
-  Share2,
-  Download,
-  Upload,
-  KeyRound,
-  CheckCircle2,
-  LogOut,
-  Users,
-  Plus,
-  Trash2,
-  Link2,
-  Copy,
-  ExternalLink,
-  RefreshCw,
-  FileJson,
-} from "lucide-react";
+  AddCircleIcon,
+  CheckCircleIcon,
+  CopyIcon,
+  DownloadMinimalisticIcon,
+  FileBracesIcon,
+  KeyIcon,
+  LinkRoundIcon,
+  Logout2Icon,
+  RefreshIcon,
+  ShareCircleIcon,
+  SquareArrowRightUpIcon,
+  TrashBinMinimalisticIcon,
+  UploadMinimalisticIcon,
+  UsersGroupRoundedIcon,
+} from "@solar-icons/react/bold-duotone";
 import type { Workspace } from "../workspace";
 import { Badge, Button, Notice } from "../components/ui";
 import { initials, plural, relativeTime } from "../format";
@@ -69,10 +69,6 @@ export function Collaboration({ workspace: w }: { workspace: Workspace }) {
       <div className="section-intro">
         <div>
           <h2>A setup worth sharing</h2>
-          <p>
-            Share an inspectable configuration. Recipients review changes before
-            applying them.
-          </p>
         </div>
       </div>
       {session && (
@@ -91,7 +87,7 @@ export function Collaboration({ workspace: w }: { workspace: Workspace }) {
               disabled={!!w.busy}
               onClick={() => void loadHosted()}
             >
-              <RefreshCw size={14} />
+              <RefreshIcon size={14} />
               Refresh my shares
             </Button>
           </div>
@@ -100,7 +96,7 @@ export function Collaboration({ workspace: w }: { workspace: Workspace }) {
           )}
           {hosted.map((item) => (
             <div className="connection-state share-item" key={item.code}>
-              <Share2 size={20} />
+              <ShareCircleIcon size={20} />
               <div>
                 <h3>
                   <code>{item.code}</code>
@@ -121,7 +117,7 @@ export function Collaboration({ workspace: w }: { workspace: Workspace }) {
                     .then(() => w.notify("Link copied"))
                 }
               >
-                <Copy size={14} />
+                <CopyIcon size={14} />
                 Copy link
               </Button>
               <Button
@@ -129,7 +125,7 @@ export function Collaboration({ workspace: w }: { workspace: Workspace }) {
                 aria-label={`Open ${item.code}`}
                 onClick={() => void window.preflight.openExternal(item.url)}
               >
-                <ExternalLink size={14} />
+                <SquareArrowRightUpIcon size={14} />
               </Button>
               <Button
                 variant="danger"
@@ -192,7 +188,7 @@ export function Collaboration({ workspace: w }: { workspace: Workspace }) {
               disabled={!!w.busy || !w.state?.account.connected}
               onClick={() => void w.run(["share", ...options])}
             >
-              <Upload size={15} />
+              <UploadMinimalisticIcon size={15} />
               Preview publication
             </Button>
             <Button
@@ -202,7 +198,7 @@ export function Collaboration({ workspace: w }: { workspace: Workspace }) {
                 if (file) await w.run(["share", ...options, "--out", file]);
               }}
             >
-              <FileJson size={15} />
+              <FileBracesIcon size={15} />
               Export JSON
             </Button>
           </div>
@@ -235,7 +231,7 @@ export function Collaboration({ workspace: w }: { workspace: Workspace }) {
                 type="submit"
                 disabled={!!w.busy || !w.snapshot?.initialized}
               >
-                <Link2 size={15} />
+                <LinkRoundIcon size={15} />
                 Preview import
               </Button>
               <Button
@@ -246,7 +242,7 @@ export function Collaboration({ workspace: w }: { workspace: Workspace }) {
                   if (path) setCode(path);
                 }}
               >
-                <Download size={15} />
+                <DownloadMinimalisticIcon size={15} />
                 Choose file
               </Button>
             </div>
@@ -318,15 +314,11 @@ export function Account({ workspace: w }: { workspace: Workspace }) {
       <div className="section-intro">
         <div>
           <h2>Your Preflight account</h2>
-          <p>
-            Local configuration works without an account. Connect to publish and
-            revoke hosted shares.
-          </p>
         </div>
       </div>
       {account?.connected ? (
         <div className="connection-state">
-          <CheckCircle2 size={30} />
+          <CheckCircleIcon size={30} />
           <div>
             <h3>Connected as {account.user?.name ?? account.ownerId}</h3>
             <p>{account.service}</p>
@@ -344,7 +336,7 @@ export function Account({ workspace: w }: { workspace: Workspace }) {
               })
             }
           >
-            <LogOut size={15} />
+            <Logout2Icon size={15} />
             Disconnect
           </Button>
         </div>
@@ -377,7 +369,7 @@ export function Account({ workspace: w }: { workspace: Workspace }) {
                     void window.preflight.openExternal(device.verificationUri)
                   }
                 >
-                  <ExternalLink size={14} />
+                  <SquareArrowRightUpIcon size={14} />
                   Open sign-in page again
                 </Button>
                 <Button variant="ghost" onClick={() => setDevice(null)}>
@@ -440,7 +432,7 @@ export function Account({ workspace: w }: { workspace: Workspace }) {
                 it lasts only for this session.
               </p>
               <Button type="submit" variant="primary" disabled={!!w.busy}>
-                <KeyRound size={15} />
+                <KeyIcon size={15} />
                 Connect service
               </Button>
             </form>
@@ -473,7 +465,7 @@ export function Team({ workspace: w }: { workspace: Workspace }) {
               teammates.
             </p>
           </div>
-          <Users size={25} />
+          <UsersGroupRoundedIcon size={25} />
         </div>
         <Notice>
           This roster is saved on this device. It does not send invitations or
@@ -544,7 +536,7 @@ export function Team({ workspace: w }: { workspace: Workspace }) {
                       )
                     }
                   >
-                    <Trash2 size={15} />
+                    <TrashBinMinimalisticIcon size={15} />
                   </Button>
                 </TableCell>
               </TableRow>
@@ -603,7 +595,7 @@ export function Team({ workspace: w }: { workspace: Workspace }) {
               </NativeSelect>
             </label>
             <Button disabled={!!w.busy} type="submit">
-              <Plus size={15} />
+              <AddCircleIcon size={15} />
               Add teammate
             </Button>
           </form>

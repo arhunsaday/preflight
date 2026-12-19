@@ -10,24 +10,24 @@ import { Input } from "../components/ui/input";
 import { NativeSelect } from "../components/ui/native-select";
 import { useState } from "react";
 import {
-  FlaskConical,
-  Play,
-  ArrowRightLeft,
-  FilePlus2,
-  Swords,
-  CircleCheck,
-  TriangleAlert,
-  CircleX,
-} from "lucide-react";
+  CheckCircleIcon,
+  CloseCircleIcon,
+  DangerTriangleIcon,
+  FilePlusIcon,
+  FlaskIcon,
+  PlayIcon,
+  RankingIcon,
+  TransferHorizontalIcon,
+} from "@solar-icons/react/bold-duotone";
 import type { ArenaReport } from "../../../src/bench-arena.js";
 import type { Checklist } from "../../../src/bench-checklist.js";
 import type { Workspace } from "../workspace";
 import { Button, Badge, Notice } from "../components/ui";
 import { State } from "../components/state";
 const STATUS = {
-  pass: { Icon: CircleCheck, word: "Pass", tone: "green" },
-  warn: { Icon: TriangleAlert, word: "Warning", tone: "amber" },
-  fail: { Icon: CircleX, word: "Fail", tone: "red" },
+  pass: { Icon: CheckCircleIcon, word: "Pass", tone: "green" },
+  warn: { Icon: DangerTriangleIcon, word: "Warning", tone: "amber" },
+  fail: { Icon: CloseCircleIcon, word: "Fail", tone: "red" },
 } as const;
 /** Checklist rows: icon and word carry the status, colour only adds to it. */
 export function ChecklistRows({ checklist }: { checklist: Checklist }) {
@@ -94,7 +94,7 @@ export function ArenaResult({ report }: { report: ArenaReport }) {
   return (
     <section className="arena-result" aria-label={`Arena ${report.name}`}>
       <h4>
-        <Swords size={15} /> {report.name}
+        <RankingIcon size={15} /> {report.name}
       </h4>
       <Table>
         <TableHeader>
@@ -156,10 +156,6 @@ export function Benchmarks({ workspace: w }: { workspace: Workspace }) {
       <div className="section-intro">
         <div>
           <h2>Measure whether your setup helps</h2>
-          <p>
-            Compare configurations on the same task set and pinned repository
-            revision.
-          </p>
         </div>
       </div>
       <Notice>
@@ -183,7 +179,7 @@ export function Benchmarks({ workspace: w }: { workspace: Workspace }) {
               {runs.map((run) => (
                 <TableRow key={run.name}>
                   <TableCell>
-                    <FlaskConical size={15} /> {run.name}
+                    <FlaskIcon size={15} /> {run.name}
                   </TableCell>
                   <TableCell>
                     <Badge tone="green">
@@ -213,9 +209,7 @@ export function Benchmarks({ workspace: w }: { workspace: Workspace }) {
             </TableBody>
           </Table>
         ) : (
-          <State
-            title="No benchmark runs yet"
-          />
+          <State title="No benchmark runs yet" />
         )}
       </div>
       <div className="form-section">
@@ -280,7 +274,7 @@ export function Benchmarks({ workspace: w }: { workspace: Workspace }) {
             disabled={!!w.busy || !w.snapshot?.initialized}
             variant="primary"
           >
-            <Play size={15} />
+            <PlayIcon size={15} />
             Preview run
           </Button>
         </form>
@@ -325,7 +319,7 @@ export function Benchmarks({ workspace: w }: { workspace: Workspace }) {
             </NativeSelect>
           </label>
           <Button disabled={!!w.busy || !left || !right} type="submit">
-            <ArrowRightLeft size={15} />
+            <TransferHorizontalIcon size={15} />
             Compare
           </Button>
         </form>
@@ -425,12 +419,8 @@ export function Benchmarks({ workspace: w }: { workspace: Workspace }) {
               onChange={(e) => setArenaBudget(e.target.value)}
             />
           </label>
-          <Button
-            type="submit"
-            disabled={!!w.busy || !w.snapshot?.initialized}
-            variant="primary"
-          >
-            <Swords size={15} />
+          <Button type="submit" disabled={!!w.busy || !w.snapshot?.initialized}>
+            <RankingIcon size={15} />
             Preview arena
           </Button>
         </form>
@@ -484,7 +474,7 @@ export function Benchmarks({ workspace: w }: { workspace: Workspace }) {
             />
           </label>
           <Button disabled={!!w.busy} type="submit">
-            <FilePlus2 size={15} />
+            <FilePlusIcon size={15} />
             Preview scaffold
           </Button>
         </form>

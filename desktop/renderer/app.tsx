@@ -1,51 +1,49 @@
 import { useState, useEffect, useRef } from "react";
+import { ChevronRight, ChevronsUpDown } from "lucide-react";
 import {
-  Layers,
-  Plug,
-  FolderOpen,
-  Compass,
-  Blocks,
-  FlaskConical,
-  ShieldCheck,
-  Activity as ActivityIcon,
-  Share2,
-  Users,
-  CircleUserRound,
-  Terminal,
-  History,
-  Settings2,
-  ArrowDownToLine,
-  RefreshCw,
-  Search,
-  Rocket,
-  LayoutDashboard,
-  Map as MapIcon,
-  FileText,
-  Package,
-  Library,
-  Globe,
-  Sun,
-  Moon,
-  Monitor,
-  Keyboard,
-  RotateCw,
-  ChevronRight,
-  ChevronsUpDown,
-  CircleCheck,
-  TriangleAlert,
-  OctagonX,
-  GitBranch,
-  Lock,
-  PenLine,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Sparkles,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+  BlocksIcon,
+  BoxIcon,
+  CheckCircleIcon,
+  Chart2Icon,
+  CompassIcon,
+  DangerCircleIcon,
+  DangerTriangleIcon,
+  DocumentTextIcon,
+  FlaskIcon,
+  FolderOpenIcon,
+  GitBranchIcon,
+  GlobalIcon,
+  HistoryIcon,
+  KeyboardIcon,
+  LayersIcon,
+  LibraryIcon,
+  LockIcon,
+  MagnifierIcon,
+  MapIcon,
+  MonitorIcon,
+  MoonIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+  PlugIcon,
+  ProgrammingIcon,
+  ImportIcon,
+  RefreshIcon,
+  RestartIcon,
+  RocketIcon,
+  ShareCircleIcon,
+  SparklesIcon,
+  StethoscopeIcon,
+  SunIcon,
+  Tuning2Icon,
+  UserCircleIcon,
+  UsersGroupRoundedIcon,
+  WidgetIcon,
+} from "@solar-icons/react/bold-duotone";
+import type { Icon } from "@solar-icons/react/lib/types";
 import { useWorkspace, availableResources } from "./workspace";
 import { useTheme } from "./theme";
 import { UpdateBanner } from "./components/update-banner";
-import { initials, isTyping, plural, tildify } from "./format";
+import { initials, isTyping, plural } from "./format";
 import { Overview } from "./views/overview";
 import { Resources } from "./views/resources";
 import {
@@ -136,33 +134,10 @@ const permissionModes: Record<string, string> = {
   acceptEdits: "auto",
   bypassPermissions: "bypass",
 };
-/** The file each view reads or writes, relative to the workspace root. */
-function viewFile(view: string, root: string, home: string) {
-  if (["sources", "catalogue", "welcome"].includes(view))
-    return `${home}/.preflight/sources.json`;
-  if (view === "activity") return `${root}/.preflight/audit.jsonl`;
-  if (view === "benchmarks") return `${root}/.preflight/bench`;
-  if (view === "usage") return `${home}/.claude/projects`;
-  if (
-    [
-      "overview",
-      "skills",
-      "mcp",
-      "resources",
-      "profiles",
-      "loadouts",
-      "doctor",
-      "context",
-    ].includes(view)
-  )
-    return `${root}/preflight.config.json`;
-  return root;
-}
-
 interface NavItem {
   id: string;
   label: string;
-  icon: LucideIcon;
+  icon: Icon;
   count?: number;
   alert?: boolean;
   /** Cmd/Ctrl+digit, mirrored by the native View menu. */
@@ -206,32 +181,32 @@ export function App() {
     {
       label: "Configuration",
       items: [
-        { id: "overview", label: "Overview", icon: LayoutDashboard, key: "1" },
+        { id: "overview", label: "Overview", icon: WidgetIcon, key: "1" },
         {
           id: "skills",
           label: "Skills",
-          icon: Layers,
+          icon: LayersIcon,
           key: "2",
           count: resources.filter((r) => r.type === "skill").length,
         },
         {
           id: "mcp",
           label: "MCP servers",
-          icon: Plug,
+          icon: PlugIcon,
           key: "3",
           count: resources.filter((r) => r.type === "mcp").length,
         },
         {
           id: "resources",
           label: "All resources",
-          icon: Blocks,
+          icon: BlocksIcon,
           key: "4",
           count: resources.length,
         },
         {
           id: "detected",
           label: "Detected",
-          icon: ArrowDownToLine,
+          icon: ImportIcon,
           count: w.snapshot?.detected.length ?? 0,
         },
       ],
@@ -242,14 +217,14 @@ export function App() {
         {
           id: "catalogue",
           label: "Discover resources",
-          icon: Compass,
+          icon: CompassIcon,
           key: "5",
         },
-        { id: "loadouts", label: "Loadouts", icon: Package },
+        { id: "loadouts", label: "Loadouts", icon: BoxIcon },
         {
           id: "sources",
           label: "Sources",
-          icon: Library,
+          icon: LibraryIcon,
           count: w.snapshot?.sources.length ?? 0,
         },
       ],
@@ -260,43 +235,48 @@ export function App() {
         {
           id: "doctor",
           label: "Doctor",
-          icon: ShieldCheck,
+          icon: StethoscopeIcon,
           key: "6",
           count: errors,
           alert: errors > 0,
         },
         { id: "context", label: "Context map", icon: MapIcon, key: "7" },
-        { id: "instructions", label: "Instructions", icon: FileText },
-        { id: "usage", label: "Usage", icon: ActivityIcon },
-        { id: "benchmarks", label: "Benchmarks", icon: FlaskConical },
+        { id: "instructions", label: "Instructions", icon: DocumentTextIcon },
+        { id: "usage", label: "Usage", icon: Chart2Icon },
+        { id: "benchmarks", label: "Benchmarks", icon: FlaskIcon },
       ],
     },
     {
       label: "Manage",
       items: [
-        { id: "profiles", label: "Profiles", icon: Settings2 },
+        { id: "profiles", label: "Profiles", icon: Tuning2Icon },
         {
           id: "projects",
           label: "Projects",
-          icon: FolderOpen,
+          icon: FolderOpenIcon,
           count: w.state?.projects.length ?? 0,
         },
-        { id: "activity", label: "Activity", icon: History },
-        { id: "console", label: "Command console", icon: Terminal, key: "8" },
+        { id: "activity", label: "Activity", icon: HistoryIcon },
+        {
+          id: "console",
+          label: "Command console",
+          icon: ProgrammingIcon,
+          key: "8",
+        },
       ],
     },
     {
       label: "Collaborate",
       items: [
-        { id: "collaboration", label: "Sharing", icon: Share2 },
-        { id: "team", label: "Team", icon: Users },
+        { id: "collaboration", label: "Sharing", icon: ShareCircleIcon },
+        { id: "team", label: "Team", icon: UsersGroupRoundedIcon },
       ],
     },
   ];
   const items = [
     ...groups.flatMap((g) => g.items),
-    { id: "account", label: "Account", icon: CircleUserRound } as NavItem,
-    { id: "welcome", label: "Get started", icon: Sparkles } as NavItem,
+    { id: "account", label: "Account", icon: UserCircleIcon } as NavItem,
+    { id: "welcome", label: "Get started", icon: SparklesIcon } as NavItem,
   ];
   const current = items.find((i) => i.id === view) ?? items[0]!;
   function navigate(id: string) {
@@ -376,7 +356,8 @@ export function App() {
         ? "detected"
         : "installed";
   const resourceKey = `${view}:${global ? "global" : (active?.id ?? "none")}`;
-  const ThemeIcon = theme === "dark" ? Moon : theme === "light" ? Sun : Monitor;
+  const ThemeIcon =
+    theme === "dark" ? MoonIcon : theme === "light" ? SunIcon : MonitorIcon;
   const account = w.state?.account;
   const paletteEntries: PaletteEntry[] = [
     ...items.map((item) => ({
@@ -391,7 +372,7 @@ export function App() {
       id: "refresh",
       label: "Refresh workspace",
       group: "Actions",
-      icon: RotateCw,
+      icon: RestartIcon,
       keys: ["mod", "R"],
       run: refresh,
     },
@@ -399,7 +380,7 @@ export function App() {
       id: "open-project",
       label: "Open project folder…",
       group: "Actions",
-      icon: FolderOpen,
+      icon: FolderOpenIcon,
       keys: ["mod", "O"],
       run: () => void w.chooseProject(),
     },
@@ -409,7 +390,7 @@ export function App() {
             id: "sync",
             label: "Sync configuration to agent files",
             group: "Actions",
-            icon: RefreshCw,
+            icon: RefreshIcon,
             keywords: "apply reconcile",
             run: () => void w.run(["sync"]),
           },
@@ -417,7 +398,7 @@ export function App() {
             id: "rollback",
             label: "Preview rollback of the last change",
             group: "Actions",
-            icon: History,
+            icon: HistoryIcon,
             keywords: "undo revert",
             run: () => void w.run(["rollback"]),
           },
@@ -430,7 +411,7 @@ export function App() {
                 ? "Initialize global configuration"
                 : "Initialize this project",
               group: "Actions",
-              icon: Rocket,
+              icon: RocketIcon,
               keywords: "setup create",
               run: () => void w.run(["init"]),
             },
@@ -448,7 +429,7 @@ export function App() {
       id: "shortcuts",
       label: "Keyboard shortcuts",
       group: "Actions",
-      icon: Keyboard,
+      icon: KeyboardIcon,
       keys: ["?"],
       run: () => setHelp(true),
     },
@@ -459,7 +440,7 @@ export function App() {
             id: "workspace-global",
             label: "Global configuration",
             group: "Workspaces",
-            icon: Globe,
+            icon: GlobalIcon,
             keys: ["mod", "shift", "G"],
             run: () => void w.switchGlobal(),
           },
@@ -470,7 +451,7 @@ export function App() {
         id: `workspace-${p.id}`,
         label: p.name,
         group: "Workspaces",
-        icon: FolderOpen,
+        icon: FolderOpenIcon,
         keywords: p.root,
         run: () => void w.switchProject(p.id),
       })),
@@ -486,11 +467,10 @@ export function App() {
         <div className="brand">
           <BrandMark />
           <strong>Preflight</strong>
-          <span className="version">0.1</span>
         </div>
         <div className="ws-switcher">
           <span className="ws-avatar" aria-hidden="true">
-            {global ? <Globe size={16} /> : initials(active?.name ?? "?")}
+            {global ? <GlobalIcon size={16} /> : initials(active?.name ?? "?")}
           </span>
           <span className="ws-text">
             <strong>{global ? "Global" : (active?.name ?? "Project")}</strong>
@@ -530,7 +510,7 @@ export function App() {
           title={`Search (${shortcut(["mod", "K"])})`}
           onClick={() => setPalette(true)}
         >
-          <Search size={14} />
+          <MagnifierIcon size={14} />
           <span>Search</span>
           <Kbd keys={["mod", "K"]} />
         </button>
@@ -553,14 +533,11 @@ export function App() {
                 >
                   <NavigationIcon id={item.id} fallback={item.icon} />
                   <span>{item.label}</span>
-                  {item.count !== undefined &&
-                    (item.count > 0 || item.id !== "doctor") && (
-                      <span
-                        className={`nav-count ${item.alert ? "alert" : ""}`}
-                      >
-                        {item.count}
-                      </span>
-                    )}
+                  {item.count !== undefined && item.count > 0 && (
+                    <span className={`nav-count ${item.alert ? "alert" : ""}`}>
+                      {item.count}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
@@ -582,7 +559,7 @@ export function App() {
               {account?.connected && account.user ? (
                 initials(account.user.name)
               ) : (
-                <CircleUserRound size={16} />
+                <UserCircleIcon size={16} />
               )}
             </span>
             <span>
@@ -611,9 +588,9 @@ export function App() {
             onClick={rail.toggle}
           >
             {rail.collapsed ? (
-              <PanelLeftOpen size={16} />
+              <PanelLeftOpenIcon size={16} />
             ) : (
-              <PanelLeftClose size={16} />
+              <PanelLeftCloseIcon size={16} />
             )}
           </Button>
           <nav className="breadcrumb" aria-label="Breadcrumb">
@@ -622,19 +599,18 @@ export function App() {
             </span>
             <ChevronRight size={14} />
             <h1>{current.label}</h1>
-            {w.snapshot && (
-              <code
-                className="toolbar-path"
-                title={viewFile(view, w.snapshot.root, w.snapshot.home)}
-              >
-                {tildify(
-                  viewFile(view, w.snapshot.root, w.snapshot.home),
-                  w.snapshot.home,
-                )}
-              </code>
-            )}
           </nav>
           <div className="toolbar-actions">
+            <button
+              className="toolbar-search"
+              aria-label="Search (top bar)"
+              title={`Search (${shortcut(["mod", "K"])})`}
+              onClick={() => setPalette(true)}
+            >
+              <MagnifierIcon size={14} />
+              <span>Search</span>
+              <Kbd keys={["mod", "K"]} />
+            </button>
             {w.busy ? (
               <Busy label={w.busy} />
             ) : (
@@ -658,7 +634,7 @@ export function App() {
               disabled={!!w.busy}
               onClick={refresh}
             >
-              <RefreshCw size={16} />
+              <RefreshIcon size={16} />
             </Button>
             <NotificationDrawer workspace={w} />
             <span className="toolbar-divider" aria-hidden="true" />
@@ -668,7 +644,7 @@ export function App() {
               disabled={!!w.busy}
               onClick={() => void w.chooseProject()}
             >
-              <FolderOpen size={15} />
+              <FolderOpenIcon size={15} />
               <span>Open project</span>
             </Button>
           </div>
@@ -681,7 +657,7 @@ export function App() {
             detail={w.snapshot.errors.join("\n")}
             action={
               <Button disabled={!!w.busy} onClick={refresh}>
-                <RefreshCw size={15} />
+                <RefreshIcon size={15} />
                 Refresh
               </Button>
             }
@@ -689,7 +665,7 @@ export function App() {
         )}
         {!w.snapshot?.initialized && w.snapshot && !w.snapshot.config && (
           <div className="init-banner">
-            <Rocket size={20} />
+            <RocketIcon size={20} />
             <div>
               <strong>
                 {configurationError
@@ -776,12 +752,12 @@ export function App() {
         </div>
         <footer className="statusbar" aria-label="Workspace context">
           <span className="status-scope" title={w.snapshot?.root}>
-            {global ? <Globe size={12} /> : <FolderOpen size={12} />}
+            {global ? <GlobalIcon size={12} /> : <FolderOpenIcon size={12} />}
             {global ? "global" : (active?.name ?? "")}
           </span>
           {w.snapshot?.branch && (
             <span title="Git branch">
-              <GitBranch size={12} />
+              <GitBranchIcon size={12} />
               {w.snapshot.branch}
             </span>
           )}
@@ -801,13 +777,13 @@ export function App() {
               }
             >
               {w.busy ? (
-                <RotateCw size={12} />
+                <RestartIcon size={12} />
               ) : errors ? (
-                <OctagonX size={12} />
+                <DangerCircleIcon size={12} />
               ) : warnings ? (
-                <TriangleAlert size={12} />
+                <DangerTriangleIcon size={12} />
               ) : (
-                <CircleCheck size={12} />
+                <CheckCircleIcon size={12} />
               )}
               {w.busy
                 ? "working"
@@ -818,17 +794,13 @@ export function App() {
                     : "doctor: clear"}
             </span>
           )}
-          {w.snapshot && (
+          {w.snapshot && !w.snapshot.writable && (
             <span
-              className={w.snapshot.writable ? "" : "status-warn"}
-              title={
-                w.snapshot.writable
-                  ? "Preflight can write to this workspace"
-                  : "Preflight cannot write to this workspace"
-              }
+              className="status-warn"
+              title="Preflight cannot write to this workspace"
             >
-              {w.snapshot.writable ? <PenLine size={12} /> : <Lock size={12} />}
-              {w.snapshot.writable ? "writable" : "read-only"}
+              <LockIcon size={12} />
+              read-only
             </span>
           )}
           {w.snapshot?.permissionMode && (
@@ -845,10 +817,6 @@ export function App() {
                 w.snapshot.permissionMode}
             </span>
           )}
-          <button onClick={() => navigate("console")}>
-            <Terminal size={12} />
-            CLI parity
-          </button>
         </footer>
       </main>
       <Preview

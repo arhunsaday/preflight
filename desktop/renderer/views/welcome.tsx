@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Library, ShieldCheck, Bot } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { Check } from "lucide-react";
+import {
+  BotIcon,
+  LibraryIcon,
+  ShieldCheckIcon,
+} from "@solar-icons/react/bold-duotone";
+import type { Icon } from "@solar-icons/react/lib/types";
 import type { ReactNode } from "react";
 import type { Workspace } from "../workspace";
 import { plural, tildify } from "../format";
@@ -44,7 +49,7 @@ function Step({
   done,
   children,
 }: {
-  icon: LucideIcon;
+  icon: Icon;
   title: string;
   done: boolean;
   children: ReactNode;
@@ -97,7 +102,7 @@ export function Welcome({
       </div>
       <ol className="welcome-steps">
         <Step
-          icon={Bot}
+          icon={BotIcon}
           title="Agents on this machine"
           done={!!agents?.some((a) => a.detected)}
         >
@@ -116,7 +121,11 @@ export function Welcome({
             <State kind="loading" title="Detecting agents" rows={1} />
           )}
         </Step>
-        <Step icon={Library} title="Content source" done={sources.length > 0}>
+        <Step
+          icon={LibraryIcon}
+          title="Content source"
+          done={sources.length > 0}
+        >
           {sources.length ? (
             <p className="welcome-result">
               {sources.map((s) => s.name).join(", ")}
@@ -142,7 +151,7 @@ export function Welcome({
             )}
           </code>
         </Step>
-        <Step icon={ShieldCheck} title="First doctor run" done={!!findings}>
+        <Step icon={ShieldCheckIcon} title="First doctor run" done={!!findings}>
           {findings ? (
             <div className="button-row">
               <span className="welcome-result">

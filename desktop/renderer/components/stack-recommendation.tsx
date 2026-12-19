@@ -1,4 +1,4 @@
-import { Hand, Sparkles } from "lucide-react";
+import { HandIcon, SparklesIcon } from "@solar-icons/react/bold-duotone";
 import { Badge, Button } from "./ui";
 import type { Recommendation } from "../../protocol";
 
@@ -22,7 +22,7 @@ export function StackRecommendation({
     >
       <div>
         <h3>
-          <Sparkles size={14} aria-hidden /> Recommended for this stack
+          <SparklesIcon size={14} aria-hidden /> Recommended for this stack
         </h3>
         <small>{stacks.map((s) => s.label).join(", ")}</small>
       </div>
@@ -33,7 +33,7 @@ export function StackRecommendation({
             <Badge>{r.type}</Badge>
             {r.manual && (
               <span title="Manual: 0 tokens listed; call it as /name">
-                <Hand size={12} aria-hidden /> Manual
+                <HandIcon size={12} aria-hidden /> Manual
               </span>
             )}
             <small>{r.why}</small>

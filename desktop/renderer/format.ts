@@ -15,6 +15,12 @@ export function tildify(path: string | undefined, home: string | undefined) {
       : path;
 }
 
+/** Shorten every mention of the home folder inside a sentence, display only. */
+export function tildifyText(text: string, home: string | undefined) {
+  if (!home || home === "/") return text;
+  return text.split(`${home.replace(/\/+$/, "")}/`).join("~/");
+}
+
 const units: [Intl.RelativeTimeFormatUnit, number][] = [
   ["year", 31536000],
   ["month", 2592000],

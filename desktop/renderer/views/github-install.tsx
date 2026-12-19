@@ -1,6 +1,10 @@
 import { Input } from "../components/ui/input";
 import { useState } from "react";
-import { Download, FolderGit2, Search } from "lucide-react";
+import {
+  DownloadMinimalisticIcon,
+  FolderGitIcon,
+  MagnifierIcon,
+} from "@solar-icons/react/bold-duotone";
 import type { HarnessId, ResourceType } from "../../../src/schema";
 import type { Workspace } from "../workspace";
 import { Button, Notice } from "../components/ui";
@@ -99,7 +103,7 @@ export function GithubInstall({ workspace: w }: { workspace: Workspace }) {
           disabled={!!w.busy || !input.trim()}
           onClick={() => void scan()}
         >
-          <Search size={15} />
+          <MagnifierIcon size={15} />
           Scan repository
         </Button>
         <p className="muted">
@@ -134,10 +138,7 @@ export function GithubInstall({ workspace: w }: { workspace: Workspace }) {
             <Notice key={i}>{note}</Notice>
           ))}
           {!all.length && (
-            <State
-              icon={FolderGit2}
-              title="Nothing to install"
-            />
+            <State icon={FolderGitIcon} title="Nothing to install" />
           )}
           {Object.entries(report.found).map(([type, items]) => (
             <section key={type} aria-label={`Found ${type}`}>
@@ -196,16 +197,13 @@ export function GithubInstall({ workspace: w }: { workspace: Workspace }) {
                 ])
               }
             >
-              <Download size={15} />
+              <DownloadMinimalisticIcon size={15} />
               Preview installation of {plural(selected.length, "resource")}
             </Button>
           </div>
         </div>
       ) : (
-        <State
-          icon={FolderGit2}
-          title="Install from any repository"
-        />
+        <State icon={FolderGitIcon} title="Install from any repository" />
       )}
     </>
   );

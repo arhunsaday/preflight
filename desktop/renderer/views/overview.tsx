@@ -1,18 +1,18 @@
 import {
-  Globe,
-  Layers,
-  Plug,
-  Compass,
-  ShieldCheck,
-  ShieldAlert,
-  ShieldX,
-  CheckCircle2,
-  Circle,
-  Rocket,
-  ArrowDownToLine,
-  ArrowUpRight,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+  ArrowRightUpIcon,
+  CheckCircleIcon,
+  CircleIcon,
+  CompassIcon,
+  GlobalIcon,
+  ImportIcon,
+  LayersIcon,
+  PlugIcon,
+  RocketIcon,
+  ShieldCheckIcon,
+  ShieldWarningIcon,
+  ShieldXIcon,
+} from "@solar-icons/react/bold-duotone";
+import type { Icon } from "@solar-icons/react/lib/types";
 import { buildContextReport, contextResources } from "../../../src/context-map";
 import { availableResources, type Workspace } from "../workspace";
 import { plural, tildify } from "../format";
@@ -20,10 +20,9 @@ import { Button, Notice } from "../components/ui";
 
 interface Stat {
   title: string;
-  icon: LucideIcon;
+  icon: Icon;
   view: string;
   value: string;
-  note: string;
   tone?: "error";
 }
 
@@ -39,7 +38,6 @@ export function Overview({
   const home = snapshot?.home;
   const resources = availableResources(snapshot);
   const own = snapshot?.resources.length ?? 0;
-  const inherited = snapshot?.inherited.length ?? 0;
   const detected = snapshot?.detected.length ?? 0;
   const errors =
     snapshot?.findings.filter((f) => f.severity === "error").length ?? 0;
@@ -57,31 +55,27 @@ export function Overview({
   const stats: Stat[] = [
     {
       title: "Skills",
-      icon: Layers,
+      icon: LayersIcon,
       view: "skills",
       value: String(skills),
-      note: global ? "Available everywhere" : "Including inherited",
     },
     {
       title: "MCP servers",
-      icon: Plug,
+      icon: PlugIcon,
       view: "mcp",
       value: String(servers),
-      note: "Tools connected to agents",
     },
     {
       title: "Detected",
-      icon: ArrowDownToLine,
+      icon: ImportIcon,
       view: "detected",
       value: String(detected),
-      note: detected ? "Ready to adopt" : "Nothing unmanaged",
     },
     {
       title: "Context",
-      icon: Compass,
+      icon: CompassIcon,
       view: "context",
       value: `~${context.toLocaleString()}`,
-      note: "Estimated tokens if loaded",
     },
   ];
   const steps = [
@@ -92,7 +86,7 @@ export function Overview({
       done: !!snapshot?.initialized,
       action: (
         <Button variant="primary" onClick={() => void w.run(["init"])}>
-          <Rocket size={13} />
+          <RocketIcon size={13} />
           Initialize
         </Button>
       ),
@@ -116,7 +110,11 @@ export function Overview({
   ];
   const completed = steps.filter((s) => s.done).length;
   const next = steps.findIndex((s) => !s.done);
-  const HealthIcon = errors ? ShieldX : warnings ? ShieldAlert : ShieldCheck;
+  const HealthIcon = errors
+    ? ShieldXIcon
+    : warnings
+      ? ShieldWarningIcon
+      : ShieldCheckIcon;
   const facts = snapshot?.doctor?.facts;
   const target = facts?.thresholds.skillTarget ?? { min: 60, max: 80 };
   const globalSkills = facts?.globalSkills ?? 0;
@@ -138,14 +136,9 @@ export function Overview({
                   (p) => p.id === w.state?.activeProjectId,
                 )?.name ?? "Project")}
           </h2>
-          <p>
-            {global
-              ? "Skills, MCP servers and defaults shared by every project."
-              : "Project tools on top of your global setup. Every change is previewed before it is written."}
-          </p>
         </div>
         <Button variant="primary" onClick={() => navigate("catalogue")}>
-          <Compass size={15} />
+          <CompassIcon size={15} />
           Discover resources
         </Button>
       </div>
@@ -161,27 +154,25 @@ export function Overview({
               <stat.icon />
             </header>
             <strong>{stat.value}</strong>
-            <small>{stat.note}</small>
           </button>
         ))}
       </div>
       {completed < steps.length && snapshot && (
         <section className="workspace-location">
           <div className="card-heading">
-            <div>
-              <h3>Get started</h3>
-              <p>
-                {completed} of {steps.length} done
-              </p>
-            </div>
-          </div>
-          <div className="progress" aria-hidden="true">
-            <i style={{ width: `${(completed / steps.length) * 100}%` }} />
+            <h3>Get started</h3>
+            <span>
+              {completed} of {steps.length}
+            </span>
           </div>
           <ol className="checklist">
             {steps.map((step, i) => (
               <li className={step.done ? "done" : ""} key={step.label}>
-                {step.done ? <CheckCircle2 size={17} /> : <Circle size={17} />}
+                {step.done ? (
+                  <CheckCircleIcon size={17} />
+                ) : (
+                  <CircleIcon size={17} />
+                )}
                 <span>{step.label}</span>
                 {!step.done && i === next && step.action}
               </li>
@@ -192,7 +183,6 @@ export function Overview({
       <div className="overview-grid">
         <section className="workspace-location">
           <h3>Configuration health</h3>
-          <p>Wiring, permissions, conflicts and drift.</p>
           <div
             className={`health-line ${errors ? "error" : warnings ? "warn" : ""}`}
           >
@@ -254,7 +244,6 @@ export function Overview({
         </section>
         <section className="workspace-location path-register">
           <h3>Files</h3>
-          <p>Where this configuration lives and what it writes.</p>
           <dl>
             <div>
               <dt>Configuration</dt>
@@ -285,15 +274,11 @@ export function Overview({
           <div className="section-intro">
             <div>
               <h3>Inherited global configuration</h3>
-              <p>
-                {plural(inherited, "resource")} managed globally and available
-                in this project.
-              </p>
             </div>
             <Button onClick={() => void w.switchGlobal()}>
-              <Globe size={15} />
+              <GlobalIcon size={15} />
               Manage global
-              <ArrowUpRight size={14} />
+              <ArrowRightUpIcon size={14} />
             </Button>
           </div>
           {snapshot?.resources.some((r) => r.scope === "global") && (

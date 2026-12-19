@@ -1,17 +1,21 @@
 import {
-  FilePlus2,
-  FileEdit,
-  FileMinus2,
-  Plus,
-  Minus,
-  PenLine,
-} from "lucide-react";
+  AddCircleIcon,
+  FileMinusIcon,
+  FilePenIcon,
+  FilePlusIcon,
+  MinusCircleIcon,
+  PenIcon,
+} from "@solar-icons/react/bold-duotone";
 import { summarize } from "../../../src/ui/preview";
 import type { Prepared } from "../../protocol";
 import { plural, tildify } from "../format";
 import { Button, Dialog, Json, Notice } from "./ui";
 const changeIcon = (kind: string) =>
-  /add|creat/i.test(kind) ? Plus : /remov|delet/i.test(kind) ? Minus : PenLine;
+  /add|creat/i.test(kind)
+    ? AddCircleIcon
+    : /remov|delet/i.test(kind)
+      ? MinusCircleIcon
+      : PenIcon;
 /** Listing tokens a skill, plugin or resource switch saves or adds. */
 function tokenNote(value: unknown) {
   const v = value as { tokens?: unknown; tokenEffect?: unknown } | null;
@@ -86,11 +90,11 @@ export function Preview({
                     title={file.path}
                   >
                     {file.status === "created" ? (
-                      <FilePlus2 size={16} />
+                      <FilePlusIcon size={16} />
                     ) : file.status === "deleted" ? (
-                      <FileMinus2 size={16} />
+                      <FileMinusIcon size={16} />
                     ) : (
-                      <FileEdit size={16} />
+                      <FilePenIcon size={16} />
                     )}
                     <span>{tildify(file.path, home)}</span>
                     <b className="additions">+{file.added}</b>

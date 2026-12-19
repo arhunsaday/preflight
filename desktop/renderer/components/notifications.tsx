@@ -1,4 +1,10 @@
-import { Bell, CheckCircle2, Info, OctagonX, X } from "lucide-react";
+import { X } from "lucide-react";
+import {
+  BellIcon,
+  CheckCircleIcon,
+  DangerCircleIcon,
+  InfoCircleIcon,
+} from "@solar-icons/react/bold-duotone";
 import { useState } from "react";
 import type { Toast, Workspace } from "../workspace";
 import { relativeTime } from "../format";
@@ -7,7 +13,11 @@ import { Sheet, SheetContent, SheetTitle } from "./ui/sheet";
 import { Button } from "./ui";
 import { State } from "./state";
 
-const icons = { success: CheckCircle2, error: OctagonX, info: Info };
+const icons = {
+  success: CheckCircleIcon,
+  error: DangerCircleIcon,
+  info: InfoCircleIcon,
+};
 
 export function Toasts({ workspace: w }: { workspace: Workspace }) {
   return (
@@ -53,7 +63,7 @@ export function NotificationDrawer({ workspace: w }: { workspace: Workspace }) {
         className="notification-trigger"
         onClick={() => show(true)}
       >
-        <Bell size={16} />
+        <BellIcon size={16} />
         {unread > 0 && (
           <span className={`notification-dot ${errors ? "error" : ""}`} />
         )}
@@ -90,7 +100,7 @@ export function NotificationDrawer({ workspace: w }: { workspace: Workspace }) {
               })}
             </ol>
           ) : (
-            <State icon={Bell} title="Nothing happened yet." />
+            <State icon={BellIcon} title="Nothing happened yet." />
           )}
         </SheetContent>
       </Sheet>
