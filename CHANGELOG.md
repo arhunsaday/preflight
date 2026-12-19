@@ -7,13 +7,21 @@ and the desktop application share one version.
 
 ## [Unreleased]
 
+### Fixed
+
+- Claude Fable 5.2 and Mythos 5.2 were priced as Fable 5 ($10/$50, cache reads at $1). They now have their own rows ($8/$40, cache reads at $0.20), and a price row no longer matches a dated id of an older model.
+
 ### Changed
 
+- The hosted API answers on `https://preflight-api.arhunsad.workers.dev`, the default for `preflight auth login` and the desktop.
 - One visual identity in navy blue: the desktop app, the website, the docs, the logo, the app icons, the favicons, the social card and the terminal interface drop the petrol and cyan accents. Status colours (red, amber, green) keep their meaning.
 - The desktop app and the website draw their controls with shadcn/ui components (Button, Badge, Card, Dialog, Dropdown menu, Alert, Empty, Tabs, Toggle group, Input, Native select, Textarea, Table) on one shared set of theme tokens, light and dark. The desktop app now builds with Tailwind CSS; its layout styles stay in `styles.css`.
 
 ### Added
 
+- `preflight budget`: declare a plan with `budget set --monthly 180 --plan Gold --reset-day 1`, then see the period so far, the projection, what is left and the allowance for today, for every agent on the machine. `budget report --format md|csv --anonymize` exports usage against the cap for the last periods.
+- `preflight usage --what-if <from>=<to>` reprices each message of the window with another model, for example `--what-if claude-opus=claude-sonnet-5-5`; `--keep-project <root>` leaves a repository untouched.
+- Doctor findings carry an estimated cost per month (`usdPerMonth`) when the tokens and the usage are known, and the text output totals what is recoverable. New findings: `default-model-expensive` (an Opus-class default model, with the saving on Sonnet 5.5) and `agent-model-expensive` (subagents pinned to an Opus-class model). `claude-md-long` also fires above `instructionsMaxTokens` (default 5000).
 - `preflight ui` opens a keyboard dashboard: a tab for each detected harness, a list of sections (Overview, Skills, MCP, Subagents, Hooks, Plugins, Instructions, Profiles, Doctor, Usage) and a detail pane. `p` switches profile with a preview, `d` runs the doctor, `/` filters. `m` or `--classic` opens the resource manager.
 - `preflight status`: one line per harness (Claude Code, Codex, Cursor) with install state, active profile, resource counts and doctor findings, for global and project scope.
 - Global option `-o, --output <json|text|auto>`: `auto` prints text at a terminal and JSON in a pipe; `--json` and `--text` stay as aliases. Piped output is unchanged.

@@ -1,9 +1,10 @@
 // Screenshots of the desktop app on a realistic setup, for design review and
-// release notes. The fixture is this repository's own Claude Code kit
-// (claude-code/): its skills, agents, commands and MCP template, copied into a
-// disposable HOME, plus a project with its own CLAUDE.md. Nothing is invented.
+// release notes and the README. The fixture is a checkout of the agent-kit
+// content source (PREFLIGHT_CAPTURE_KIT, default ../agent-kit): its skills,
+// agents, commands and MCP template, copied into a disposable HOME, plus a
+// project with its own CLAUDE.md. Nothing is invented.
 //
-//   npm run desktop:build && xvfb-run -a node scripts/desktop-captures.mjs [out-dir]
+//   npm run desktop:build && node scripts/desktop-captures.mjs [out-dir]
 import { _electron as electron } from "@playwright/test";
 import {
   cp,
@@ -28,7 +29,8 @@ await mkdir(project, { recursive: true });
 await Promise.all([mkdir(data), mkdir(out, { recursive: true })]);
 
 // Global Claude Code setup: the kit's skills (flattened), agents and commands.
-const kit = resolve("claude-code");
+const kit = resolve(process.env.PREFLIGHT_CAPTURE_KIT ?? "../agent-kit");
+const kitClaude = join(kit, "claude");
 const claude = join(home, ".claude");
 await mkdir(join(claude, "skills"), { recursive: true });
 for (const group of await readdir(join(kit, "skills"), { withFileTypes: true })) {
@@ -43,16 +45,18 @@ for (const group of await readdir(join(kit, "skills"), { withFileTypes: true }))
         { recursive: true },
       );
 }
-await cp(join(kit, "agents"), join(claude, "agents"), { recursive: true });
-await cp(join(kit, "commands"), join(claude, "commands"), { recursive: true });
-await cp(join(kit, "CLAUDE.md"), join(claude, "CLAUDE.md"));
-await cp(join(kit, "settings.json"), join(claude, "settings.json"));
-const mcp = JSON.parse(await readFile(join(kit, "mcp.json"), "utf8"));
+await cp(join(kitClaude, "agents"), join(claude, "agents"), { recursive: true });
+await cp(join(kitClaude, "commands"), join(claude, "commands"), {
+  recursive: true,
+});
+await cp(join(kitClaude, "CLAUDE.md"), join(claude, "CLAUDE.md"));
+await cp(join(kitClaude, "settings.base.json"), join(claude, "settings.json"));
+const mcp = JSON.parse(await readFile(join(kitClaude, "mcp.json"), "utf8"));
 delete mcp.$comment;
 await writeFile(join(home, ".claude.json"), JSON.stringify(mcp, null, 2));
 // The project: its own instructions and one project skill.
 await mkdir(join(project, ".claude", "skills"), { recursive: true });
-await cp(resolve("agent-instructions/AGENTS.md"), join(project, "CLAUDE.md"));
+await cp(join(kit, "agent-instructions", "AGENTS.md"), join(project, "CLAUDE.md"));
 await cp(
   join(kit, "skills", "quality", "verify-change"),
   join(project, ".claude", "skills", "verify-change"),
