@@ -86,6 +86,6 @@ Create `arhunsaday/homebrew-tap` and add the formula and cask from `packaging/ho
 
 ```sh
 npm run check && npm run desktop:check
-npm pack --dry-run                      # (CI removes `main`, the Electron entry, before publishing) only dist/, PREFLIGHT.md, README.md, LICENSE, CHANGELOG.md, package.json
+npm pack --dry-run                      # (CI removes `main`, the Electron entry, before publishing) only dist/, PREFLIGHT.md, README.md, LICENSE, CHANGELOG.md, THIRD_PARTY_NOTICES.md, package.json
 CSC_IDENTITY_AUTO_DISCOVERY=false npm run desktop:pack
 ```

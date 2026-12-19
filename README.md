@@ -69,7 +69,7 @@ This installs the desktop app and the `preflight` command. For the command alone
 brew install arhunsaday/tap/preflight-cli
 ```
 
-Or download the DMG from [Releases](https://github.com/arhunsaday/preflight/releases/latest) and drag **Preflight** into Applications. Apple silicon and Intel, macOS 13 or later, signed and notarized. Windows and Linux installers are on the same page.
+Or download the DMG from [Releases](https://github.com/arhunsaday/preflight/releases/latest) and drag **Preflight** into Applications. Apple silicon and Intel, macOS 13 or later, signed and notarized.
 
 Then:
 
