@@ -54,9 +54,10 @@ async function permissionMode(context: Context) {
 
 export async function snapshot(
   context: Context,
-  options: { transcripts?: boolean } = {},
+  options: { transcripts?: boolean; quick?: boolean } = {},
 ): Promise<Snapshot> {
-  const transcripts = options.transcripts ?? true;
+  // A quick snapshot skips the transcripts; the full one follows it.
+  const transcripts = !options.quick && (options.transcripts ?? true);
   const service = new PreflightService(context);
   const errors: string[] = [];
   const safe = async <T>(label: string, fn: () => Promise<T>, fallback: T) => {
@@ -274,7 +275,11 @@ export async function snapshot(
     doctor: report ? { skipped: report.skipped, facts: report.facts } : null,
     instructions,
     usage,
-    ...(transcripts ? {} : { transcriptsOff: true }),
+    ...(options.quick
+      ? { insightsPending: true }
+      : transcripts
+        ? {}
+        : { transcriptsOff: true }),
     recommendation,
     loadouts: loadoutList.loadouts,
     loadoutCatalog: {

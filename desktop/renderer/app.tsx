@@ -600,6 +600,8 @@ export function App() {
             <span className="sync-state">
               {w.busy ? (
                 <Busy label={w.busy} />
+              ) : w.insights ? (
+                <Busy label="Reading usage…" />
               ) : (
                 <span className="saved-state">
                   <i aria-hidden="true" />

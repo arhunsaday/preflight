@@ -69,15 +69,44 @@ export function useWorkspace() {
     [toasts, setToasts] = useState<Toast[]>([]),
     [notifications, setNotifications] = useState<Toast[]>([]),
     [prepared, setPrepared] = useState<Prepared | null>(null),
-    [outcome, setOutcome] = useState<Outcome | undefined>(undefined);
+    [outcome, setOutcome] = useState<Outcome | undefined>(undefined),
+    [insights, setInsights] = useState(false);
   const refreshing = useRef<Promise<void> | null>(null);
+  const generation = useRef(0);
   const toastId = useRef(0);
   const reload = useCallback(async () => {
     if (refreshing.current) return refreshing.current;
+    // The quick snapshot shows the workspace at once. Doctor findings from
+    // transcripts and usage arrive with the full one, in the background;
+    // until then the previous ones stay on screen.
     const pending = (async () => {
+      const run = ++generation.current;
       const state = await window.preflight.state();
       setState(state);
-      setSnapshot(await window.preflight.snapshot());
+      const quick = await window.preflight.snapshot("quick");
+      if (run !== generation.current) return;
+      setSnapshot((previous) =>
+        previous && !previous.insightsPending && previous.root === quick.root
+          ? {
+              ...quick,
+              findings: previous.findings,
+              doctor: previous.doctor,
+              usage: previous.usage,
+            }
+          : quick,
+      );
+      setInsights(true);
+      void window.preflight
+        .snapshot("full")
+        .then((full) => {
+          if (run === generation.current) setSnapshot(full);
+        })
+        .catch((e) => {
+          if (run === generation.current) setError(readable(e));
+        })
+        .finally(() => {
+          if (run === generation.current) setInsights(false);
+        });
     })();
     refreshing.current = pending;
     try {
@@ -168,6 +197,7 @@ export function useWorkspace() {
     state,
     snapshot,
     busy,
+    insights,
     error,
     toasts,
     notifications,

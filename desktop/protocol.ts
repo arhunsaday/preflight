@@ -99,6 +99,8 @@ export interface Snapshot {
   usage: Usage | null;
   /** True when the person turned transcript reading off. */
   transcriptsOff?: boolean;
+  /** Doctor findings from transcripts and usage are still being read. */
+  insightsPending?: boolean;
   recommendation: Recommendation | null;
   loadouts: string[];
   loadoutCatalog: LoadoutCatalog;
@@ -140,7 +142,7 @@ export interface DesktopApi {
   selectGlobal(): Promise<DesktopState>;
   selectProject(id: string): Promise<DesktopState>;
   forgetProject(id: string): Promise<DesktopState>;
-  snapshot(): Promise<Snapshot>;
+  snapshot(part: "quick" | "full"): Promise<Snapshot>;
   prepare(args: string[]): Promise<Prepared>;
   confirm(receipt: string): Promise<unknown>;
   team(value: Team): Promise<DesktopState>;

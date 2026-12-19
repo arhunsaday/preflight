@@ -19,6 +19,7 @@ try {
     args[0] === "@snapshot"
       ? await snapshot(context, {
           transcripts: !args.includes("--no-transcripts"),
+          quick: args.includes("--quick"),
         })
       : await execute(args, context);
   process.stdout.write(JSON.stringify({ ok: true, value: value ?? null }));

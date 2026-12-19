@@ -488,6 +488,8 @@ export function Usage({ workspace: w }: { workspace: Workspace }) {
       </label>
       {!reading || w.snapshot?.transcriptsOff ? (
         <State icon={PulseIcon} title="Transcript reading is off" />
+      ) : !usage && w.snapshot?.insightsPending ? (
+        <State icon={PulseIcon} title="Reading usage…" />
       ) : !usage || !measured ? (
         <State icon={PulseIcon} title="Usage is unknown" />
       ) : (

@@ -3,7 +3,7 @@ import type { DesktopApi } from "../protocol.js";
 import type { UpdateState } from "../updates.js";
 const api: DesktopApi = {
   state: () => ipcRenderer.invoke("preflight:state"),
-  snapshot: () => ipcRenderer.invoke("preflight:snapshot"),
+  snapshot: (part) => ipcRenderer.invoke("preflight:snapshot", part),
   chooseProject: () => ipcRenderer.invoke("preflight:chooseProject"),
   selectGlobal: () => ipcRenderer.invoke("preflight:selectGlobal"),
   selectProject: (id) => ipcRenderer.invoke("preflight:selectProject", id),

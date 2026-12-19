@@ -802,16 +802,11 @@ try {
   await page.locator(".reflect .badge", { hasText: "Helped" }).waitFor();
   await page.screenshot({ path: join(temporary, "reflect.png") });
   await navigate("Discover resources");
-  await page
-    .getByRole("radio", { name: "Search online", exact: true })
-    .click();
+  // Online search is the default and runs as you type.
   await page
     .getByRole("combobox", { name: "Search source" })
     .selectOption("skills.sh");
   await page.getByRole("textbox", { name: "Search resources" }).fill("react");
-  await page
-    .getByRole("button", { name: "Search source", exact: true })
-    .click();
   await page.getByText(/skills.sh: Error: Set VERCEL_OIDC_TOKEN/).waitFor();
   await page.screenshot({ path: join(temporary, "online-search.png") });
   // Install from a repository with no catalogue: scan, choose, preview, apply.

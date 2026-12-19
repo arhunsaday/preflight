@@ -31,8 +31,16 @@ import {
 } from "@solar-icons/react/bold-duotone";
 import type { HarnessId, Resource, ResourceType } from "../../../src/schema";
 import { ResourceSchema, ResourceTypeSchema } from "../../../src/schema";
-import type { Workspace } from "../workspace";
-import { Button, Badge, Highlight, Json, Menu, Notice } from "../components/ui";
+import { readable, type Workspace } from "../workspace";
+import {
+  Button,
+  Badge,
+  Busy,
+  Highlight,
+  Json,
+  Menu,
+  Notice,
+} from "../components/ui";
 import { State } from "../components/state";
 import { isTyping, plural, tildify } from "../format";
 import {
@@ -74,9 +82,11 @@ export function Resources({
   const listRef = useRef<HTMLDivElement>(null);
   const global = w.state?.workspace === "global";
   const [kind, setKind] = useState(type ?? "all");
-  const [source, setSource] = useState("mcp-registry");
+  const [source, setSource] = useState("all");
   const [repository, setRepository] = useState("vercel-labs/agent-skills");
-  const [channel, setChannel] = useState("bundled");
+  const [channel, setChannel] = useState("online");
+  const [searching, setSearching] = useState(false);
+  const searchRun = useRef(0);
   const [sourceErrors, setSourceErrors] = useState<string[]>([]);
   const [searched, setSearched] = useState("");
   const [adding, setAdding] = useState(false);
@@ -115,16 +125,18 @@ export function Resources({
             (kind === "all" || r.type === kind) &&
             (scope === "all" || r.scope === scope) &&
             (harness === "all" || r.harnesses.includes(harness as HarnessId)) &&
-            `${r.name} ${r.id} ${r.description} ${r.tags.join(" ")}`
-              .toLowerCase()
-              .includes(query.toLowerCase()),
+            // Online results already match the query at their source.
+            (!!online ||
+              `${r.name} ${r.id} ${r.description} ${r.tags.join(" ")}`
+                .toLowerCase()
+                .includes(query.toLowerCase())),
         )
         .sort((a, b) =>
           sort === "name"
             ? a.name.localeCompare(b.name)
             : (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""),
         ),
-    [base, kind, scope, harness, query, sort],
+    [base, kind, scope, harness, query, sort, online],
   );
   const raw = items.find((r) => r.id === selected) ?? items[0];
   const resource = inspected?.id === raw?.id ? inspected : raw;
@@ -154,9 +166,12 @@ export function Resources({
     setInspected(null);
     setTab("overview");
   };
+  // Online search runs as you type, outside the busy state: it only reads.
   const searchOnline = async () => {
-    const data = await w.run(
-      [
+    const run = ++searchRun.current;
+    setSearching(true);
+    try {
+      const reply = await window.preflight.prepare([
         "search",
         query,
         "--online",
@@ -164,18 +179,26 @@ export function Resources({
         source,
         ...(kind !== "all" ? ["--type", kind] : []),
         ...(source === "github" ? ["--github", repository] : []),
-      ],
-      false,
-    );
-    if (data && typeof data === "object" && "resources" in data) {
-      const reply = data as { resources: Resource[]; errors: string[] };
-      setOnline(reply.resources);
-      setSourceErrors(reply.errors ?? []);
+      ]);
+      if (run !== searchRun.current) return;
+      const data = reply.value as { resources: Resource[]; errors?: string[] };
+      setOnline(data.resources);
+      setSourceErrors(data.errors ?? []);
       setSearched(query);
       setSelected("");
       setInspected(null);
+    } catch (e) {
+      if (run === searchRun.current) setSourceErrors([readable(e)]);
+    } finally {
+      if (run === searchRun.current) setSearching(false);
     }
   };
+  useEffect(() => {
+    if (mode !== "catalogue" || channel !== "online" || source === "github")
+      return;
+    const timer = setTimeout(() => void searchOnline(), 300);
+    return () => clearTimeout(timer);
+  }, [mode, channel, source, kind, query]);
   const perform = (args: string[]) => void w.run(args);
   // "/" focuses the filter; arrow keys move through the list from anywhere
   // outside a text field.
@@ -231,13 +254,13 @@ export function Resources({
             setSourceErrors([]);
           } else if (value === "online") {
             setChannel(value);
-            setOnline([]);
+            setOnline(null);
             setSearched("");
           }
         }}
       >
-        <ToggleGroupItem value="bundled">Your sources</ToggleGroupItem>
         <ToggleGroupItem value="online">Search online</ToggleGroupItem>
+        <ToggleGroupItem value="bundled">Your sources</ToggleGroupItem>
         <ToggleGroupItem value="github">From GitHub</ToggleGroupItem>
       </ToggleGroup>
     </div>
@@ -336,17 +359,16 @@ export function Resources({
               value={source}
               onChange={(e) => {
                 setSource(e.target.value);
-                setOnline([]);
                 setSourceErrors([]);
               }}
             >
+              <option value="all">All sources</option>
               <option value="mcp-registry">Official MCP Registry</option>
-              <option value="github">GitHub repository</option>
-              <option value="skills.sh">skills.sh (token required)</option>
-              <option value="gemini-extensions">Gemini extensions</option>
-              <option value="github-search">GitHub search</option>
               <option value="claude-marketplaces">Claude marketplaces</option>
-              <option value="all">All online sources + library</option>
+              <option value="github-search">GitHub search</option>
+              <option value="gemini-extensions">Gemini extensions</option>
+              <option value="skills.sh">skills.sh</option>
+              <option value="github">GitHub repository</option>
             </NativeSelect>
           </label>
           <label>
@@ -375,19 +397,18 @@ export function Resources({
               />
             </label>
           )}
-          <Button
-            variant="primary"
-            disabled={!!w.busy || (source === "github" && !repository.trim())}
-            onClick={() => void searchOnline()}
-          >
-            <MagnifierIcon size={15} />
-            Search source
-          </Button>
-          <p className="muted">
-            {source === "skills.sh"
-              ? "Requires VERCEL_OIDC_TOKEN in the desktop launch environment. GitHub repository search works without it."
-              : "Remote results are bounded to 100 entries per source. Content is fetched only when you inspect or add."}
-          </p>
+          {source === "github" ? (
+            <Button
+              variant="primary"
+              disabled={searching || !repository.trim()}
+              onClick={() => void searchOnline()}
+            >
+              <MagnifierIcon size={15} />
+              Search repository
+            </Button>
+          ) : (
+            searching && <Busy label="Searching…" />
+          )}
         </div>
       ) : (
         mode === "catalogue" && (

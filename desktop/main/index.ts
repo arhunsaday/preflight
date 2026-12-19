@@ -175,7 +175,9 @@ async function boot() {
   if (process.env.PREFLIGHT_DESKTOP_TEST_ROOT)
     await controller.addProject(process.env.PREFLIGHT_DESKTOP_TEST_ROOT);
   handle("state", () => controller.publicState());
-  handle("snapshot", () => controller.snapshot());
+  handle("snapshot", (part) =>
+    controller.snapshot(z.enum(["quick", "full"]).parse(part)),
+  );
   handle("prepare", (args) => controller.prepare(args));
   handle("confirm", (receipt) => controller.confirm(z.uuid().parse(receipt)));
   handle("selectGlobal", () => controller.selectGlobal());

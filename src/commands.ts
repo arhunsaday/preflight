@@ -552,7 +552,12 @@ async function dispatch(
           options.type !== "skill"
         )
           sources.push(mcpRegistry);
-        if (["all", "skills.sh"].includes(selected) && options.type !== "mcp")
+        // skills.sh needs a token: only an explicit choice reports its absence.
+        if (
+          (selected === "skills.sh" ||
+            (selected === "all" && process.env.VERCEL_OIDC_TOKEN)) &&
+          options.type !== "mcp"
+        )
           sources.push(skillsSource);
         if (
           ["all", "gemini-extensions"].includes(selected) &&

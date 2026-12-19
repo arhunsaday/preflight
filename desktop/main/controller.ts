@@ -328,17 +328,17 @@ export class DesktopController {
     if (!p) throw new Error("Open a project first");
     return { root: p.root, home: this.home };
   }
-  async snapshot() {
-    return this.exclusive(() =>
-      this.engine(
-        [
-          "@snapshot",
-          ...(this.settings.preferences.readTranscripts
-            ? []
-            : ["--no-transcripts"]),
-        ],
-        this.context(),
-      ),
+  /** Reads run alongside each other; only writes take the lock. */
+  async snapshot(part: "quick" | "full") {
+    return this.engine(
+      [
+        "@snapshot",
+        ...(part === "quick" ? ["--quick"] : []),
+        ...(this.settings.preferences.readTranscripts
+          ? []
+          : ["--no-transcripts"]),
+      ],
+      this.context(),
     );
   }
   async setPreferences(value: unknown) {
@@ -381,40 +381,47 @@ export class DesktopController {
       this.busy = false;
     }
   }
+  /** Refuses what the preferences or the connected account rule out. */
+  private checkCommand(args: string[]) {
+    if (
+      (["usage", "prune"].includes(args[0]!) ||
+        (args[0] === "reflect" &&
+          !["show", "lessons", "lesson"].includes(args[1] ?? ""))) &&
+      !this.settings.preferences.readTranscripts
+    )
+      throw new Error(
+        "Reading conversation transcripts is turned off. Turn it on in Usage to measure usage.",
+      );
+    if (
+      args[0] === "doctor" &&
+      !this.settings.preferences.readTranscripts &&
+      !args.includes("--no-transcripts")
+    )
+      args.push("--no-transcripts");
+    if (
+      this.auth &&
+      args.some((arg) => /^--(?:service|owner)(?:=|$)/.test(arg))
+    )
+      throw new Error(
+        "The connected account controls share service and owner; change them in Account.",
+      );
+  }
+  private async read(args: string[]): Promise<Prepared> {
+    this.checkCommand(args);
+    return {
+      kind: "result",
+      args,
+      value: await this.engine(args, this.context(), this.commandAuth(args)),
+    };
+  }
   async prepare(input: unknown): Promise<Prepared> {
+    const args = validateCommand(input).filter((a) => a !== "--dry-run");
+    if (isRead(args)) return this.read(args);
     return this.exclusive(async () => {
-      const args = validateCommand(input).filter((a) => a !== "--dry-run");
-      if (
-        (["usage", "prune"].includes(args[0]!) ||
-          (args[0] === "reflect" &&
-            !["show", "lessons", "lesson"].includes(args[1] ?? ""))) &&
-        !this.settings.preferences.readTranscripts
-      )
-        throw new Error(
-          "Reading conversation transcripts is turned off. Turn it on in Usage to measure usage.",
-        );
-      if (
-        args[0] === "doctor" &&
-        !this.settings.preferences.readTranscripts &&
-        !args.includes("--no-transcripts")
-      )
-        args.push("--no-transcripts");
-      if (
-        this.auth &&
-        args.some((arg) => /^--(?:service|owner)(?:=|$)/.test(arg))
-      )
-        throw new Error(
-          "The connected account controls share service and owner; change them in Account.",
-        );
+      this.checkCommand(args);
       const context = this.context();
       const projectId = this.contextId()!;
       const auth = this.commandAuth(args);
-      if (isRead(args))
-        return {
-          kind: "result",
-          args,
-          value: await this.engine(args, context, auth),
-        };
       const previewArgs = args.filter(
         (a) => a !== "--connect" && a !== "--execute",
       );
