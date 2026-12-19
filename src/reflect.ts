@@ -24,6 +24,7 @@ import { zstdDecompressSync } from "node:zlib";
 import type { Context } from "./adapters.js";
 import { managedBlocks, setManagedBlock } from "./agents-md.js";
 import { unifiedDiff } from "./instructions.js";
+import { costReport, type CostReport } from "./reflect-cost.js";
 import { containsSecret } from "./schema.js";
 import {
   applyFiles,
@@ -468,6 +469,9 @@ export const lessonKinds = [
   "hook-error",
   "search-before-edit",
   "long-session",
+  "costly-context",
+  "costly-idle",
+  "costly-subagents",
   "manual",
 ] as const;
 export type LessonKind = (typeof lessonKinds)[number];
@@ -492,6 +496,8 @@ export interface ReflectReport {
   sessions: number;
   troubled: number;
   ranked: RankedSession[];
+  /** The most expensive sessions and why, whether or not they struggled. */
+  cost: CostReport;
   drafts: LessonDraft[];
   output: string | null;
   privacy: string;
@@ -886,6 +892,65 @@ export async function draftLessons(
   return drafts;
 }
 
+/** Lessons from the costliest sessions; each needs two sessions as evidence. */
+export async function costLessons(
+  cost: CostReport,
+  p: Places,
+  agents: Set<UsageAgent>,
+): Promise<LessonDraft[]> {
+  const target = await instructionTarget(p, agents);
+  const t = cost.thresholds;
+  const unmanaged = (s: CostReport["sessions"][number]) =>
+    s.clears + s.compacts === 0;
+  const context = cost.sessions.filter(
+    (s) =>
+      unmanaged(s) && (s.contextP90 > t.contextP90 || s.requests > t.requests),
+  );
+  const idle = cost.sessions.filter((s) => s.coldStarts >= t.coldStarts);
+  const side = cost.sessions.filter(
+    (s) => s.sidechainShare > 0 && s.sidechainShare > t.sidechainShare,
+  );
+  const ids = (list: CostReport["sessions"]) => list.map((s) => s.session);
+  const drafts: LessonDraft[] = [];
+  if (context.length >= 2)
+    drafts.push({
+      id: draftId("costly-context", "context"),
+      kind: "costly-context",
+      title: "Start a fresh session before the context grows",
+      happened: `${context.length} of your ${cost.sessions.length} costliest sessions grew past your 75th percentile (${compact(t.contextP90)} tokens of context, ${t.requests} requests) and were never cleared or compacted. The top ${cost.sessions.length} took ${Math.round(cost.topShare * 100)}% of your spend.`,
+      change: `Clear or compact, or start a new session, past ${compact(t.contextP90)} tokens or ${t.requests} requests, in ${target}.`,
+      rule: `Start a fresh session, or run /compact, once the context passes ${compact(t.contextP90)} tokens or about ${t.requests} requests. Carry the plan over in a short note instead of the whole history.`,
+      target,
+      apply: true,
+      sessions: ids(context),
+    });
+  if (idle.length >= 2)
+    drafts.push({
+      id: draftId("costly-idle", "idle"),
+      kind: "costly-idle",
+      title: "Avoid idle gaps that drop the prompt cache",
+      happened: `${idle.length} of your costliest sessions had ${t.coldStarts} or more pauses over 5 minutes that made the next request rewrite its whole context.`,
+      change: `Reach a stopping point before a long pause, in ${target}.`,
+      rule: "The prompt cache expires after 5 minutes idle and the next request pays to rewrite the context. Before a long break, commit and end the session; resume in a fresh one.",
+      target,
+      apply: true,
+      sessions: ids(idle),
+    });
+  if (side.length >= 2)
+    drafts.push({
+      id: draftId("costly-subagents", "subagents"),
+      kind: "costly-subagents",
+      title: "Keep subagent spend in check",
+      happened: `${side.length} of your costliest sessions spent more than ${Math.round(t.sidechainShare * 100)}% of their cost in subagents (your 75th percentile).`,
+      change: `Brief subagents narrowly and give them a cheaper model, in ${target}.`,
+      rule: "Use subagents for broad searches only, with a narrow brief and a cheaper model. Do focused edits in the main session.",
+      target,
+      apply: true,
+      sessions: ids(side),
+    });
+  return drafts;
+}
+
 // ---------------------------------------------------------------- run
 
 export interface ReflectOptions {
@@ -1035,7 +1100,15 @@ export async function reflect(
   const ranked = [...troubled]
     .sort((a, b) => b.score - a.score || (a.last < b.last ? 1 : -1))
     .slice(0, Math.max(1, Math.min(50, options.top ?? 5)));
-  const proposed = await draftLessons(troubled, p, homes);
+  const cost = costReport(usage.bySession);
+  const proposed = [
+    ...(await draftLessons(troubled, p, homes)),
+    ...(await costLessons(
+      cost,
+      p,
+      new Set(usage.bySession.map((s) => s.agent)),
+    )),
+  ];
   const write = options.write !== false;
   if (write) await writeTrajectories(p, ranked, homes);
   const report: ReflectReport = {
@@ -1045,6 +1118,7 @@ export async function reflect(
     sessions: all.length,
     troubled: troubled.length,
     ranked: ranked.map(publicSession),
+    cost,
     drafts: proposed,
     output: write ? p.reflect : null,
     privacy: "Read from local transcripts only. Nothing left this machine.",
@@ -1240,6 +1314,7 @@ export async function listLessons(context: Context) {
           sessions: latest.sessions,
           troubled: latest.troubled,
           ranked: latest.ranked,
+          cost: latest.cost,
         }
       : null,
     directory: p.lessons,
@@ -1457,6 +1532,8 @@ export async function dismissDraft(
 
 // ---------------------------------------------------------------- text output
 
+const money = (v: number) => `$${v.toFixed(2)}`;
+
 export function formatReflect(r: ReflectReport) {
   const lines = [
     `preflight reflect · ${r.window.since} to ${r.window.until}${r.project ? ` · ${r.project}` : ""}`,
@@ -1467,6 +1544,14 @@ export function formatReflect(r: ReflectReport) {
       ? r.ranked.map(
           (s, i) =>
             `  ${String(i + 1).padStart(2)}. ${s.session.slice(0, 8)}  ${agentName(s.agent).padEnd(11)} ${s.day}  score ${s.score}\n      ${s.reasons.join("; ") || "no signal"}${s.trajectory ? `\n      ${s.trajectory}` : ""}`,
+        )
+      : ["  none"]),
+    "",
+    `Costliest sessions · ${money(r.cost.topUsd)} of ${money(r.cost.totalUsd)} (${Math.round(r.cost.topShare * 100)}%)`,
+    ...(r.cost.sessions.length
+      ? r.cost.sessions.map(
+          (s, i) =>
+            `  ${String(i + 1).padStart(2)}. ${s.session.slice(0, 8)}  ${s.day}  ${money(s.cost)}  ${s.model}  ${s.project}\n      ${s.reasons.join("; ") || "no clear cause"}`,
         )
       : ["  none"]),
     "",

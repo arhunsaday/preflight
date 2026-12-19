@@ -30,6 +30,20 @@ preflight reflect show <session>          # the trajectory of a ranked session
 
 Each tool call and result counts once, also when a transcript repeats a line. A session with no points is not ranked.
 
+## Costliest sessions
+
+The report also lists the 10 most expensive sessions of the window, struggling or not: cost, model, project, day, and the likely reason. It shows what share of your total spend those 10 sessions took. Cost is the list-price estimate of [`preflight usage`](/docs/preflight/usage). The reasons come from the Claude Code transcript:
+
+| Reason | How Preflight sees it |
+| --- | --- |
+| Large context | Input and cache tokens per main-conversation request; the session's 90th percentile |
+| Many requests | Main-conversation requests in the session |
+| No `/clear` or `/compact` | No `/clear` command and no compact boundary in the session |
+| Subagent cost | Share of the session's cost spent by sidechain messages |
+| Broken prompt cache | A pause of more than 5 minutes after which the next request wrote more cache than it read |
+
+A reason is given only when the session is above the 75th percentile of your own sessions in the window for that signal, so the thresholds follow your habits. `--text` prints each threshold next to the value. Codex sessions are listed with cost but without reasons, because their transcripts have no per-request context.
+
 ## Trajectories
 
 Each top session gets a Markdown file: `.preflight/reflect/<day>-<session>.md` in the project, or `~/.preflight/reflect` with `--global`. The file lists the signals that ranked the session, then the user prompts, actions, results and blocks in time order. Reflect also writes `latest.json` with the ranking and the drafts, and a `.gitignore` that keeps the folder out of Git.
@@ -57,6 +71,9 @@ Reflect proposes drafts with fixed rules. A signal seen once is not a lesson, so
 | Fix the failing hook | A hook failed 3 times or more | `.claude/settings.json` (recorded only, never edited) |
 | Add a code map | 2 sessions with 20 searches or more before the first edit | The instruction file |
 | Split long tasks | 2 sessions with 10M tokens or more | The instruction file |
+| Start a fresh session earlier | 2 of the costliest sessions went past your 75th percentile of context or requests and never used `/clear` or `/compact` | The instruction file |
+| Avoid idle gaps that drop the prompt cache | 2 of the costliest sessions had cache-breaking pauses | The instruction file |
+| Keep subagent spend in check | 2 of the costliest sessions spent more than your 75th percentile of cost in subagents | The instruction file |
 
 ```sh
 preflight reflect lessons                                   # lessons and waiting drafts

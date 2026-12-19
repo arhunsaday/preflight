@@ -23,12 +23,14 @@ interface Listing {
   drafts: LessonDraft[];
   latest: Pick<
     ReflectReport,
-    "generatedAt" | "window" | "sessions" | "troubled" | "ranked"
+    "generatedAt" | "window" | "sessions" | "troubled" | "ranked" | "cost"
   > | null;
 }
 
 const agentName = (agent: string) =>
   agent === "codex" ? "Codex" : "Claude Code";
+const money = (value: number) =>
+  `$${value >= 1000 ? `${(value / 1000).toFixed(1)}k` : value.toFixed(2)}`;
 const verdictTone = {
   helped: "green",
   "not-helped": "red",
@@ -163,6 +165,41 @@ export function ReflectPanel({ workspace: w }: { workspace: Workspace }) {
             </div>
           ))}
         </div>
+      )}
+      {(listing?.latest?.cost?.sessions.length ?? 0) > 0 && (
+        <>
+          <h3 className="reflect-title">
+            Costliest sessions · {money(listing!.latest!.cost.topUsd)} of{" "}
+            {money(listing!.latest!.cost.totalUsd)} (
+            {Math.round(listing!.latest!.cost.topShare * 100)}%)
+          </h3>
+          <div
+            className="table-card reflect-list"
+            aria-label="Costliest sessions"
+          >
+            {listing!.latest!.cost.sessions.map((s, i) => (
+              <div className="reflect-item" key={`${s.agent}:${s.session}`}>
+                <div className="reflect-head">
+                  <strong>
+                    {i + 1}. {money(s.cost)} · {s.model}
+                  </strong>
+                  <Badge tone="neutral">{Math.round(s.share * 100)}%</Badge>
+                  <small className="muted" title={s.session}>
+                    {tildify(s.project, home)} · {s.day} ·{" "}
+                    {s.session.slice(0, 8)}
+                  </small>
+                </div>
+                <ul className="reflect-reasons">
+                  {(s.reasons.length ? s.reasons : ["no clear cause"]).map(
+                    (reason) => (
+                      <li key={reason}>{reason}</li>
+                    ),
+                  )}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </>
       )}
       {listing?.latest && !ranked.length && (
         <Notice tone="info">
